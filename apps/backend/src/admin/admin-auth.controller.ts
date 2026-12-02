@@ -1,13 +1,19 @@
 import {
-  Controller, Post, Body, HttpCode, HttpStatus,
-  ConflictException, UnauthorizedException, InternalServerErrorException,
-} from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import { PrismaService } from '../prisma/prisma.service';
-import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  ConflictException,
+  UnauthorizedException,
+  InternalServerErrorException,
+} from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import { PrismaService } from "../prisma/prisma.service";
+import { JwtService } from "@nestjs/jwt";
+import * as bcrypt from "bcrypt";
 
-@Controller('admin/auth')
+@Controller("admin/auth")
 @Throttle({ default: { limit: 5, ttl: 60000 } })
 export class AdminAuthController {
   constructor(
@@ -15,25 +21,35 @@ export class AdminAuthController {
     private readonly jwtService: JwtService,
   ) {}
 
-  @Post('register')
+  @Post("register")
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() body: { firstName: string; lastName: string; email: string; password: string }) {
+  async register(
+    @Body()
+    body: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      password: string;
+    },
+  ) {
     try {
-      const existing = await this.prisma.admin.findUnique({ where: { email: body.email } });
+      const existing = await this.prisma.admin.findUnique({
+        where: { email: body.email },
+      });
       if (existing) {
-        throw new ConflictException('Admin with this email already exists');
+        throw new ConflictException("Admin with this email already exists");
       }
 
       const existingCount = await this.prisma.admin.count();
-      const role = existingCount === 0 ? 'CEO' : 'PROJECT_MANAGER';
+      const role = existingCount === 0 ? "CEO" : "PROJECT_MANAGER";
 
       const hashedPassword = await bcrypt.hash(body.password, 10);
       const admin = await this.prisma.admin.create({
         data: {
           email: body.email,
           password: hashedPassword,
-          firstName: body.firstName || '',
-          lastName: body.lastName || '',
+          firstName: body.firstName || "",
+          lastName: body.lastName || "",
           role,
         },
       });
@@ -43,25 +59,32 @@ export class AdminAuthController {
       const accessToken = await this.jwtService.signAsync(payload);
       return { user: result, accessToken };
     } catch (e: any) {
-      if (e instanceof ConflictException || e instanceof UnauthorizedException) {
+      if (
+        e instanceof ConflictException ||
+        e instanceof UnauthorizedException
+      ) {
         throw e;
       }
-      throw new InternalServerErrorException(e?.message || 'Registration failed');
+      throw new InternalServerErrorException(
+        e?.message || "Registration failed",
+      );
     }
   }
 
-  @Post('login')
+  @Post("login")
   @HttpCode(HttpStatus.OK)
   async login(@Body() body: { email: string; password: string }) {
     try {
-      const admin = await this.prisma.admin.findUnique({ where: { email: body.email } });
+      const admin = await this.prisma.admin.findUnique({
+        where: { email: body.email },
+      });
       if (!admin) {
-        throw new UnauthorizedException('Invalid email or password');
+        throw new UnauthorizedException("Invalid email or password");
       }
 
       const isValid = await bcrypt.compare(body.password, admin.password);
       if (!isValid) {
-        throw new UnauthorizedException('Invalid email or password');
+        throw new UnauthorizedException("Invalid email or password");
       }
 
       const { password: _password, ...result } = admin;
@@ -72,7 +95,7 @@ export class AdminAuthController {
       if (e instanceof UnauthorizedException) {
         throw e;
       }
-      throw new InternalServerErrorException(e?.message || 'Login failed');
+      throw new InternalServerErrorException(e?.message || "Login failed");
     }
   }
 }

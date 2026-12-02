@@ -4,11 +4,11 @@ Shared Zod schemas and types for the WearNext monorepo.
 
 The package currently contains the WearNext auth schemas used by the mobile app:
 
-| Export | Purpose |
-| --- | --- |
-| `loginSchema` | Email + password login validation |
-| `registerSchema` | Login fields plus first name, last name, optional phone |
-| `LoginInput` / `RegisterInput` | Inferred TypeScript types |
+| Export                         | Purpose                                                 |
+| ------------------------------ | ------------------------------------------------------- |
+| `loginSchema`                  | Email + password login validation                       |
+| `registerSchema`               | Login fields plus first name, last name, optional phone |
+| `LoginInput` / `RegisterInput` | Inferred TypeScript types                               |
 
 ## Usage
 

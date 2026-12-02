@@ -3,10 +3,10 @@ import { forwardRef } from "react";
 import { TextProps } from "react-native";
 
 export type IconType = keyof typeof MaterialIcons.glyphMap;
-export type IconColor = 'primary' | 'secondary' | 'default';
-export type IconSize = 'lg' | 'md' | 'base' | 'sm' | 'xs';
+export type IconColor = "primary" | "secondary" | "default";
+export type IconSize = "lg" | "md" | "base" | "sm" | "xs";
 
-export interface IconProps extends Omit<TextProps, 'style'> {
+export interface IconProps extends Omit<TextProps, "style"> {
   type: IconType;
   color?: IconColor;
   size?: IconSize;
@@ -14,8 +14,7 @@ export interface IconProps extends Omit<TextProps, 'style'> {
 }
 
 const Icon = forwardRef<any, IconProps>(
-  ({ type, color = 'default', size = 'md', className = "", ...props }, ref) => {
-    
+  ({ type, color = "default", size = "md", className = "", ...props }, ref) => {
     const colorClasses: Record<IconColor, string> = {
       primary: "#3b82f6", // blue-500
       secondary: "#22c55e", // green-500
@@ -39,7 +38,7 @@ const Icon = forwardRef<any, IconProps>(
         {...props}
       />
     );
-  }
+  },
 );
 
 Icon.displayName = "Icon";

@@ -23,7 +23,9 @@ export function StatsCard({
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
             {label}
           </p>
-          <p className="text-2xl font-bold text-dark dark:text-light">{value}</p>
+          <p className="text-2xl font-bold text-dark dark:text-light">
+            {value}
+          </p>
         </div>
       </div>
     </div>

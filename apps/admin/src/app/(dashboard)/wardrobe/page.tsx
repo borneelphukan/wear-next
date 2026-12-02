@@ -8,12 +8,7 @@ import {
   getWardrobeStats,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import {
-  countOf,
-  errorMessage,
-  formatDate,
-  fullName,
-} from "@/lib/format";
+import { countOf, errorMessage, formatDate, fullName } from "@/lib/format";
 import type { WardrobeItem, WardrobeStats } from "@/lib/types";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -55,11 +50,7 @@ export default function WardrobePage() {
     setLoading(true);
     setError("");
     try {
-      const response = await getWardrobeItems(
-        token,
-        search || undefined,
-        page,
-      );
+      const response = await getWardrobeItems(token, search || undefined, page);
       setItems(response.items);
       setTotal(response.total);
       setTotalPages(Math.max(1, response.totalPages));
@@ -87,10 +78,7 @@ export default function WardrobePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Wardrobe"
-        subtitle="All wardrobe items across users"
-      />
+      <PageHeader title="Wardrobe" subtitle="All wardrobe items across users" />
 
       {error && <ErrorNote message={error} />}
 

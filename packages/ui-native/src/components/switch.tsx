@@ -27,7 +27,9 @@ export const Switch = ({
   disabled,
   className = "",
 }: SwitchProps) => {
-  const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
+  const [internalChecked, setInternalChecked] = useState(
+    defaultChecked ?? false,
+  );
   const isControlled = checked !== undefined;
   const displayChecked = isControlled ? checked : internalChecked;
 
@@ -56,11 +58,22 @@ export const Switch = ({
   });
 
   return (
-    <View className={`${(label && !hideLabel) ? "w-full" : "w-11"} ${disabled ? "opacity-50" : ""} ${className}`}>
-      <View className={`flex-row items-center ${(label && !hideLabel) ? "justify-between" : ""}`}>
+    <View
+      className={`${label && !hideLabel ? "w-full" : "w-11"} ${disabled ? "opacity-50" : ""} ${className}`}
+    >
+      <View
+        className={`flex-row items-center ${label && !hideLabel ? "justify-between" : ""}`}
+      >
         {label && !hideLabel && (
-          <TouchableOpacity activeOpacity={0.7} onPress={handleClick} disabled={disabled} className="flex-1 pr-4">
-            <Label className={`text-[16px] font-bold ${disabled ? "text-gray-400" : "text-dark dark:text-light"}`}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleClick}
+            disabled={disabled}
+            className="flex-1 pr-4"
+          >
+            <Label
+              className={`text-[16px] font-bold ${disabled ? "text-gray-400" : "text-dark dark:text-light"}`}
+            >
               {label}
             </Label>
           </TouchableOpacity>
@@ -74,8 +87,8 @@ export const Switch = ({
           style={{
             width: 44,
             height: 24,
-            justifyContent: 'center',
-            alignItems: 'flex-start', // Align knob to left edge so translateX can push it right correctly!
+            justifyContent: "center",
+            alignItems: "flex-start", // Align knob to left edge so translateX can push it right correctly!
           }}
         >
           <Animated.View
@@ -89,14 +102,16 @@ export const Switch = ({
               shadowOpacity: 0.15,
               shadowRadius: 2,
               elevation: 2,
-              transform: [{ translateX }]
+              transform: [{ translateX }],
             }}
           />
         </TouchableOpacity>
       </View>
 
       {hint && (
-        <Text className="text-dark dark:text-light font-normal text-xs mt-1 opacity-70">{hint}</Text>
+        <Text className="text-dark dark:text-light font-normal text-xs mt-1 opacity-70">
+          {hint}
+        </Text>
       )}
       {error && (
         <Text className="text-red-200 text-xs mt-1 font-medium">{error}</Text>

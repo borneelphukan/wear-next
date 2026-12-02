@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class WardrobeService {
@@ -22,9 +22,12 @@ export class WardrobeService {
 
   async getItems(userId: number, filters: any) {
     const whereClause: any = { userId };
-    
+
     if (filters.search) {
-      whereClause.apparel_name = { contains: filters.search, mode: 'insensitive' };
+      whereClause.apparel_name = {
+        contains: filters.search,
+        mode: "insensitive",
+      };
     }
     if (filters.type) {
       whereClause.type = filters.type;
@@ -41,7 +44,7 @@ export class WardrobeService {
 
     return await this.prisma.wardrobe.findMany({
       where: whereClause,
-      orderBy: { date_added: 'desc' },
+      orderBy: { date_added: "desc" },
     });
   }
 
@@ -50,7 +53,7 @@ export class WardrobeService {
       where: { id, userId },
     });
     if (!item) {
-      throw new NotFoundException('Item not found');
+      throw new NotFoundException("Item not found");
     }
     return item;
   }
@@ -60,7 +63,7 @@ export class WardrobeService {
       where: { id, userId },
     });
     if (!item) {
-      throw new NotFoundException('Item not found');
+      throw new NotFoundException("Item not found");
     }
     return await this.prisma.wardrobe.update({
       where: { id },
@@ -73,7 +76,7 @@ export class WardrobeService {
       where: { id, userId },
     });
     if (!item) {
-      throw new NotFoundException('Item not found');
+      throw new NotFoundException("Item not found");
     }
     return await this.prisma.wardrobe.delete({
       where: { id },

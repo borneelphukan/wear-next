@@ -6,15 +6,15 @@ Shared **web** React component library for WearNext, built on Radix UI primitive
 
 ## Package Info
 
-| Item | Value |
-| --- | --- |
-| Name | `@wear-next/ui` |
-| Source entry | `lib/index.ts` |
-| Production entry | `dist/ui.js` |
-| CSS entry | `lib/main.css` |
-| Build | Vite library mode (ESM) |
-| Styling | Tailwind CSS 4 + CSS variables |
-| Icons | Material Symbols via the `Icon` component |
+| Item             | Value                                     |
+| ---------------- | ----------------------------------------- |
+| Name             | `@wear-next/ui`                           |
+| Source entry     | `lib/index.ts`                            |
+| Production entry | `dist/ui.js`                              |
+| CSS entry        | `lib/main.css`                            |
+| Build            | Vite library mode (ESM)                   |
+| Styling          | Tailwind CSS 4 + CSS variables            |
+| Icons            | Material Symbols via the `Icon` component |
 
 ## Usage
 

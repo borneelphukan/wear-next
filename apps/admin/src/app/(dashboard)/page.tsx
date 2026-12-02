@@ -112,7 +112,9 @@ export default function DashboardPage() {
               </h2>
               <div className="space-y-3">
                 {stats.recentItems.length === 0 && (
-                  <p className="text-sm text-gray-400">No wardrobe items yet.</p>
+                  <p className="text-sm text-gray-400">
+                    No wardrobe items yet.
+                  </p>
                 )}
                 {stats.recentItems.map((item) => (
                   <div

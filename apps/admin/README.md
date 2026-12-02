@@ -5,15 +5,15 @@ shared React component library (`@wear-next/ui`).
 
 ## Pages
 
-| Route          | Description                                     |
-| -------------- | ----------------------------------------------- |
-| `/login`       | Sign in or create the first admin account       |
-| `/`            | Dashboard with platform stats and recent activity |
-| `/users`       | Paginated, searchable user list                 |
-| `/users/:id`   | User detail with wardrobe, events and devices   |
-| `/wardrobe`    | Paginated wardrobe items plus aggregate stats   |
-| `/events`      | Paginated calendar events plus aggregate stats  |
-| `/settings`    | Appearance (dark mode), role and account deletion |
+| Route        | Description                                       |
+| ------------ | ------------------------------------------------- |
+| `/login`     | Sign in or create the first admin account         |
+| `/`          | Dashboard with platform stats and recent activity |
+| `/users`     | Paginated, searchable user list                   |
+| `/users/:id` | User detail with wardrobe, events and devices     |
+| `/wardrobe`  | Paginated wardrobe items plus aggregate stats     |
+| `/events`    | Paginated calendar events plus aggregate stats    |
+| `/settings`  | Appearance (dark mode), role and account deletion |
 
 All routes except `/login` are protected by the client-side auth provider. The
 session is stored in `localStorage` under the `admin_session` key.
@@ -43,13 +43,13 @@ NEXT_PUBLIC_API_URL=https://api.example.com corepack pnpm --filter @wear-next/ad
 
 ## Scripts
 
-| Script        | Description                     |
-| ------------- | ------------------------------- |
-| `dev`         | Start the Next.js dev server    |
-| `build`       | Production build                |
-| `start`       | Serve the production build      |
-| `lint`        | Run ESLint                      |
-| `check-types` | Run `tsc --noEmit`              |
+| Script        | Description                  |
+| ------------- | ---------------------------- |
+| `dev`         | Start the Next.js dev server |
+| `build`       | Production build             |
+| `start`       | Serve the production build   |
+| `lint`        | Run ESLint                   |
+| `check-types` | Run `tsc --noEmit`           |
 
 ## Implementation notes
 

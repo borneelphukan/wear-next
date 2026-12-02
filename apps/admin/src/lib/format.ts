@@ -23,7 +23,8 @@ export function formatLongDate(value: string | null | undefined) {
 }
 
 export function fullName(
-  person: { firstName?: string | null; lastName?: string | null } | null | undefined,
+  person:
+    { firstName?: string | null; lastName?: string | null } | null | undefined,
 ) {
   if (!person) return "—";
   return `${person.firstName ?? ""} ${person.lastName ?? ""}`.trim() || "—";

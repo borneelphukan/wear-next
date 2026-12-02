@@ -74,10 +74,7 @@ export default function EventsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Events"
-        subtitle="All calendar events across users"
-      />
+      <PageHeader title="Events" subtitle="All calendar events across users" />
 
       {error && <ErrorNote message={error} />}
 

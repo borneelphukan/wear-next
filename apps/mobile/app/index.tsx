@@ -7,7 +7,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export default function Index() {
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [isSplashScreen, setIsSplashScreen] = useState(true);
-  const [session, setSession] = useState<{ firstName: string; email: string } | null>(null);
+  const [session, setSession] = useState<{
+    firstName: string;
+    email: string;
+  } | null>(null);
 
   useEffect(() => {
     const checkSession = async () => {
@@ -42,7 +45,9 @@ export default function Index() {
       <View className="flex-1 bg-[#050505] justify-center items-center p-8">
         <StatusBar style="light" />
         <View className="flex-1 justify-center items-center">
-          <Text className="text-5xl font-black text-white tracking-wide">WearNext</Text>
+          <Text className="text-5xl font-black text-white tracking-wide">
+            WearNext
+          </Text>
           <View className="mt-8 h-[70px] w-[70px] rounded-full bg-[#3a86ff15] justify-center items-center">
             <ActivityIndicator size="large" color="#3a86ff" />
           </View>

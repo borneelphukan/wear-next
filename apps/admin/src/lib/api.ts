@@ -101,12 +101,7 @@ export function getDashboardStats(token: string) {
   return request<DashboardStats>("/admin/dashboard/stats", { token });
 }
 
-export function getUsers(
-  token: string,
-  search?: string,
-  page = 1,
-  limit = 20,
-) {
+export function getUsers(token: string, search?: string, page = 1, limit = 20) {
   return request<UsersResponse>(
     `/admin/users${query({ search, page, limit })}`,
     { token },

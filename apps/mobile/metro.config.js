@@ -22,8 +22,8 @@ config.resolver.unstable_enablePackageExports = true;
 
 // 3.5 Force resolution of React/React-Native to SINGLE instances in project root to prevent Hook errors
 config.resolver.extraNodeModules = {
-  'react': path.resolve(projectRoot, 'node_modules/react'),
-  'react-native': path.resolve(projectRoot, 'node_modules/react-native'),
+  react: path.resolve(projectRoot, "node_modules/react"),
+  "react-native": path.resolve(projectRoot, "node_modules/react-native"),
 };
 
 // 4. Wrap with NativeWind for CSS processing

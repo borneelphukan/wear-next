@@ -2,13 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Button,
-  Icon,
-  Popup,
-  Sidebar,
-  type SidebarItem,
-} from "@wear-next/ui";
+import { Button, Icon, Popup, Sidebar, type SidebarItem } from "@wear-next/ui";
 import { useAuth } from "@/lib/auth";
 
 const navItems: SidebarItem[] = [

@@ -1,7 +1,11 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { PrismaService } from '../prisma/prisma.service';
-import * as bcrypt from 'bcrypt';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { PrismaService } from "../prisma/prisma.service";
+import * as bcrypt from "bcrypt";
 
 @Injectable()
 export class UsersService {
@@ -16,7 +20,7 @@ export class UsersService {
     });
 
     if (existingUser) {
-      throw new ConflictException('User with this email already exists');
+      throw new ConflictException("User with this email already exists");
     }
 
     const hashedPassword = await bcrypt.hash(userData.password, 10);
@@ -25,9 +29,9 @@ export class UsersService {
       data: {
         email: userData.email,
         password: hashedPassword,
-        firstName: userData.firstName || '',
-        lastName: userData.lastName || '',
-        phone: userData.phone || '',
+        firstName: userData.firstName || "",
+        lastName: userData.lastName || "",
+        phone: userData.phone || "",
       },
     });
 
@@ -45,7 +49,7 @@ export class UsersService {
       where: { email: email?.trim()?.toLowerCase() },
     });
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException("User not found");
     }
     const { password: _password, ...result } = user;
     return result;
@@ -56,7 +60,7 @@ export class UsersService {
       where: { id },
     });
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException("User not found");
     }
     const { password: _password, ...result } = user;
     return result;
@@ -68,12 +72,12 @@ export class UsersService {
     });
 
     if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException("Invalid email or password");
     }
 
     const isPasswordValid = await bcrypt.compare(passwordPlain, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException("Invalid email or password");
     }
 
     const payload = { sub: user.id, email: user.email };
@@ -88,7 +92,9 @@ export class UsersService {
 
   async deleteUser(id: number, password: string) {
     if (!password) {
-      throw new UnauthorizedException('Password is required to delete your account');
+      throw new UnauthorizedException(
+        "Password is required to delete your account",
+      );
     }
 
     const user = await this.prisma.user.findUnique({
@@ -96,28 +102,31 @@ export class UsersService {
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException("User not found");
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Incorrect password');
+      throw new UnauthorizedException("Incorrect password");
     }
 
     await this.prisma.user.delete({
       where: { id },
     });
 
-    return { success: true, message: 'Account deleted successfully' };
+    return { success: true, message: "Account deleted successfully" };
   }
 
-  async updatePreferences(id: number, prefs: { useCelsius?: boolean, darkMode?: boolean }) {
+  async updatePreferences(
+    id: number,
+    prefs: { useCelsius?: boolean; darkMode?: boolean },
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id },
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException("User not found");
     }
 
     const updatedUser = await this.prisma.user.update({
@@ -132,13 +141,21 @@ export class UsersService {
     return result;
   }
 
-  async updateProfile(id: number, updates: { firstName?: string, lastName?: string, email?: string, phone?: string }) {
+  async updateProfile(
+    id: number,
+    updates: {
+      firstName?: string;
+      lastName?: string;
+      email?: string;
+      phone?: string;
+    },
+  ) {
     const user = await this.prisma.user.findUnique({
       where: { id },
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException("User not found");
     }
 
     // If email is changing, verify it isn't taken
@@ -147,14 +164,16 @@ export class UsersService {
         where: { email: updates.email },
       });
       if (conflict) {
-        throw new ConflictException('Email address is already in use');
+        throw new ConflictException("Email address is already in use");
       }
     }
 
     const updatedUser = await this.prisma.user.update({
       where: { id },
       data: {
-        ...(updates.firstName !== undefined && { firstName: updates.firstName }),
+        ...(updates.firstName !== undefined && {
+          firstName: updates.firstName,
+        }),
         ...(updates.lastName !== undefined && { lastName: updates.lastName }),
         ...(updates.email !== undefined && { email: updates.email }),
         ...(updates.phone !== undefined && { phone: updates.phone }),

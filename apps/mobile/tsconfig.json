@@ -4,21 +4,11 @@
     "strict": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./*"
-      ],
-      "@wear-next/ui-native": [
-        "../../packages/ui-native/src/index.ts"
-      ],
-      "@wear-next/ui-native/*": [
-        "../../packages/ui-native/src/*"
-      ],
-      "@wear-next/shared": [
-        "../../packages/shared/src/index.ts"
-      ],
-      "@wear-next/shared/*": [
-        "../../packages/shared/src/*"
-      ]
+      "@/*": ["./*"],
+      "@wear-next/ui-native": ["../../packages/ui-native/src/index.ts"],
+      "@wear-next/ui-native/*": ["../../packages/ui-native/src/*"],
+      "@wear-next/shared": ["../../packages/shared/src/index.ts"],
+      "@wear-next/shared/*": ["../../packages/shared/src/*"]
     }
   },
   "include": [

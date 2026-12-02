@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class CalendarEventsService {
@@ -21,14 +21,14 @@ export class CalendarEventsService {
 
   async getEvents(userId: number, query: any) {
     const whereClause: any = { userId };
-    
+
     if (query.dateKey) {
       whereClause.dateKey = query.dateKey;
     }
 
     return await this.prisma.calendarEvent.findMany({
       where: whereClause,
-      orderBy: { from: 'asc' },
+      orderBy: { from: "asc" },
     });
   }
 
@@ -37,7 +37,7 @@ export class CalendarEventsService {
       where: { id, userId },
     });
     if (!event) {
-      throw new NotFoundException('Event not found');
+      throw new NotFoundException("Event not found");
     }
     return await this.prisma.calendarEvent.update({
       where: { id },
@@ -57,7 +57,7 @@ export class CalendarEventsService {
       where: { id, userId },
     });
     if (!event) {
-      throw new NotFoundException('Event not found');
+      throw new NotFoundException("Event not found");
     }
     return await this.prisma.calendarEvent.delete({
       where: { id },

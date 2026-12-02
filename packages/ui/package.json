@@ -20,6 +20,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",
+    "check-types": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "pnpm eslint",
     "lint:fix": "pnpm eslint --fix",
     "format": "prettier --write .",
@@ -76,6 +77,7 @@
     "jspdf-autotable": "^3.8.4"
   },
   "devDependencies": {
+    "eslint": "^9.28.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react-swc": "^3.11.0",

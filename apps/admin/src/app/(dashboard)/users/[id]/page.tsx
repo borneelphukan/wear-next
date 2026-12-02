@@ -92,10 +92,7 @@ export default function UserDetailPage() {
           <InfoRow label="Celsius" value={user.useCelsius ? "Yes" : "No"} />
           <InfoRow label="Dark Mode" value={user.darkMode ? "Yes" : "No"} />
           <InfoRow label="Joined" value={formatLongDate(user.createdAt)} />
-          <InfoRow
-            label="Wardrobe"
-            value={`${user.wardrobes.length} items`}
-          />
+          <InfoRow label="Wardrobe" value={`${user.wardrobes.length} items`} />
           <InfoRow
             label="Events"
             value={`${user.calendarEvents.length} events`}

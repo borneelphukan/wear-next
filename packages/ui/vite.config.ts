@@ -5,8 +5,7 @@ import { defineConfig } from "vite";
 import dts from "vite-plugin-dts";
 import tailwindcss from "@tailwindcss/vite";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [
     // React SWC plugin
     react(),
@@ -37,4 +36,4 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}));
+});

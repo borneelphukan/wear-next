@@ -82,7 +82,9 @@ export default function SettingsPage() {
     ) {
       return;
     }
-    if (!window.confirm("This will permanently delete your account. Continue?")) {
+    if (
+      !window.confirm("This will permanently delete your account. Continue?")
+    ) {
       return;
     }
 
@@ -99,10 +101,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Settings"
-        subtitle="Manage your admin account"
-      />
+      <PageHeader title="Settings" subtitle="Manage your admin account" />
 
       {error && <ErrorNote message={error} />}
 

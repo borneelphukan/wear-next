@@ -1,15 +1,15 @@
-import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
+import axios from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 
 const getBaseURL = () => {
   // Extract host IP from Expo Constants (e.g. "192.168.0.164:8081")
   const hostUri = Constants.expoConfig?.hostUri;
   if (hostUri) {
-    const ip = hostUri.split(':')[0];
+    const ip = hostUri.split(":")[0];
     return `http://${ip}:4000`;
   }
-  return 'http://localhost:4000';
+  return "http://localhost:4000";
 };
 
 const axiosInstance = axios.create({
@@ -21,7 +21,7 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.request.use(
   async (config) => {
     // You can add headers here, e.g., Authorization token
-    const session = await AsyncStorage.getItem('userSession');
+    const session = await AsyncStorage.getItem("userSession");
     if (session) {
       try {
         const parsedSession = JSON.parse(session);
@@ -29,17 +29,17 @@ axiosInstance.interceptors.request.use(
           config.headers.Authorization = `Bearer ${parsedSession.token}`;
         }
         if (parsedSession?.email) {
-          config.headers['x-user-email'] = parsedSession.email;
+          config.headers["x-user-email"] = parsedSession.email;
         }
       } catch (e) {
-        console.error('Error parsing session token in axios interceptor', e);
+        console.error("Error parsing session token in axios interceptor", e);
       }
     }
     return config;
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 // Add a response interceptor
@@ -52,13 +52,13 @@ axiosInstance.interceptors.response.use(
     // Any status codes that falls outside the range of 2xx cause this function to trigger
     if (error.response && error.response.status === 401) {
       // Handle unauthorized errors, maybe redirect to login or clear session
-      console.warn('Unauthorized request handled by axios interceptor');
+      console.warn("Unauthorized request handled by axios interceptor");
     }
     if (error.response && error.response.status === 429) {
-      console.warn('Rate limit exceeded');
+      console.warn("Rate limit exceeded");
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default axiosInstance;

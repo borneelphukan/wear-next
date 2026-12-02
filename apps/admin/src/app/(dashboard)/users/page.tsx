@@ -57,9 +57,7 @@ export default function UsersPage() {
   const onDelete = async (user: User) => {
     if (!token) return;
     if (
-      !window.confirm(
-        `Delete user "${fullName(user)}"? This cannot be undone.`,
-      )
+      !window.confirm(`Delete user "${fullName(user)}"? This cannot be undone.`)
     ) {
       return;
     }
