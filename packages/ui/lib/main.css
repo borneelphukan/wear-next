@@ -1,12 +1,10 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 @import "material-symbols/outlined.css";
 @import "tw-animate-css";
 
 @source "./components/**/*.tsx";
 
-@variant dark (.dark &);
+@custom-variant dark (.dark &);
 
 /* Essential for smooth transitions in interactive gradients */
 @property --btn-gp {
@@ -16,98 +14,227 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f9fb;
+  --foreground: #15202b;
+  --surface: #ffffff;
+  --surface-raised: rgba(255, 255, 255, 0.92);
+  --surface-muted: #eef3f8;
+  --surface-hover: #e5edf5;
+  --border: #d6e0eb;
+  --border-strong: #b9c7d7;
+  --ring: #0aa373;
+  --success: #0aa373;
+  --success-foreground: #04352a;
+  --warning: #d99a06;
+  --warning-foreground: #3c2a00;
+  --danger: #d64545;
+  --danger-foreground: #ffffff;
+  --info: #3d87d1;
+  --info-foreground: #ffffff;
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0c141d;
+  --foreground: #e8edf3;
+  --surface: #151f29;
+  --surface-raised: rgba(23, 34, 45, 0.94);
+  --surface-muted: #1a2633;
+  --surface-hover: #233141;
+  --border: #2b3b4d;
+  --border-strong: #40556c;
+  --ring: #34d399;
+  --success: #34d399;
+  --success-foreground: #04352a;
+  --warning: #f2c14e;
+  --warning-foreground: #322500;
+  --danger: #f17575;
+  --danger-foreground: #3f1212;
+  --info: #76b9f0;
+  --info-foreground: #0a1f31;
+
+  color-scheme: dark;
 }
 
 @theme {
-  --color-green-100: #2b7860;
-  --color-green-200: #04ad79;
-  --color-green-300: #d8fdf2;
-  --color-green-400: #f5fffc;
+  --color-green-50: #ecfdf5;
+  --color-green-100: #d7f7ea;
+  --color-green-200: #00a674;
+  --color-green-300: #ccf5e8;
+  --color-green-400: #f2fdf8;
+  --color-green-500: #10b981;
+  --color-green-600: #058762;
+  --color-green-700: #06604d;
+  --color-green-800: #05463b;
+  --color-green-900: #032923;
 
-  --color-blue-100: #2c5282;
-  --color-blue-200: #3182ce;
-  --color-blue-300: #bee3f8;
-  --color-blue-400: #ebf8ff;
+  --color-blue-50: #eff8ff;
+  --color-blue-100: #d3eafd;
+  --color-blue-200: #2f81c9;
+  --color-blue-300: #b9ddf9;
+  --color-blue-400: #eaf6ff;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #1d5b9b;
+  --color-blue-700: #15487a;
+  --color-blue-800: #11385e;
+  --color-blue-900: #091b2d;
 
-  --color-red-100: #9b2c2c;
-  --color-red-200: #e53e3e;
-  --color-red-300: #fed7d7;
-  --color-red-400: #fff5f5;
+  --color-red-50: #fff4f4;
+  --color-red-100: #ffe1e1;
+  --color-red-200: #dc3d3d;
+  --color-red-300: #ffd4d4;
+  --color-red-400: #fff0f0;
+  --color-red-500: #ef4444;
+  --color-red-600: #c93232;
+  --color-red-700: #a12828;
+  --color-red-800: #781d1d;
+  --color-red-900: #3f1212;
 
-  --color-yellow-100: #975a16;
-  --color-yellow-200: #facd1d;
-  --color-yellow-300: #fefcbf;
-  --color-yellow-400: #fffff0;
+  --color-yellow-50: #fffaeb;
+  --color-yellow-100: #fff2b9;
+  --color-yellow-200: #f2b80d;
+  --color-yellow-300: #ffe58f;
+  --color-yellow-400: #fff9e3;
+  --color-yellow-500: #eab308;
+  --color-yellow-600: #b88a08;
+  --color-yellow-700: #8a6808;
+  --color-yellow-800: #5f4806;
+  --color-yellow-900: #322500;
 
-  --color-indigo-100: #434190;
-  --color-indigo-200: #667eea;
-  --color-indigo-300: #c3dafe;
-  --color-indigo-400: #ebf4ff;
+  --color-indigo-50: #f0f1ff;
+  --color-indigo-100: #dce1ff;
+  --color-indigo-200: #6776dc;
+  --color-indigo-300: #c8d3ff;
+  --color-indigo-400: #eef2ff;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #4a4fba;
+  --color-indigo-700: #373a8f;
+  --color-indigo-800: #272968;
+  --color-indigo-900: #19193f;
 
-  --color-gray-50: #f8f9fa;
-  --color-gray-100: #131317;
-  --color-gray-200: #49494d;
-  --color-gray-300: #bbbbbc;
-  --color-gray-400: #e8e8e9;
-  --color-gray-500: #eceff1;
-  --color-gray-600: #374151;
-  --color-gray-700: #1f2937;
-  --color-gray-800: #111827;
-  --color-gray-900: #030712;
+  --color-cyan-50: #ecfeff;
+  --color-cyan-100: #cffafe;
+  --color-cyan-200: #06b6d4;
+  --color-cyan-300: #b8f3fb;
+  --color-cyan-400: #e6fcff;
+  --color-cyan-500: #0bc5ea;
+  --color-cyan-600: #04748a;
+  --color-cyan-700: #035b6c;
+  --color-cyan-800: #02414d;
+  --color-cyan-900: #01252d;
 
-  --color-cyan-100: #045d73;
-  --color-cyan-200: #0bc5ea;
-  --color-cyan-300: #cffafe;
-  --color-cyan-400: #e0fcff;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #edf2f7;
+  --color-gray-200: #dde5ee;
+  --color-gray-300: #a9b8c9;
+  --color-gray-400: #75879b;
+  --color-gray-500: #536579;
+  --color-gray-600: #35495f;
+  --color-gray-700: #203246;
+  --color-gray-800: #131f2c;
+  --color-gray-900: #0a1119;
 
-  --color-light: #f9fafb;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #edf2f7;
+  --color-neutral-200: #dde5ee;
+  --color-neutral-300: #a9b8c9;
+  --color-neutral-400: #75879b;
+  --color-neutral-500: #536579;
+  --color-neutral-600: #35495f;
+  --color-neutral-700: #203246;
+  --color-neutral-800: #131f2c;
+  --color-neutral-900: #0a1119;
 
-  --color-dark: #111827;
-  --color-dark-100: #28282c;
-  --color-dark-200: #1a1a1e;
+  --color-sky-100: #dbeeff;
+  --color-sky-300: #8ec8f5;
+  --color-sky-700: #12557e;
 
-  /* App-Specific Core Colors */
-  --color-brand: #5e5ce6;
-  --color-brand-soft: #9d9cf4;
-  --color-brand-light: #f1f0fc;
-  --color-brand-lighter: #e3e1f5;
-  --color-surface: #ffffff;
-  --color-bg: #f8f7fc;
-  --color-bg-dark: #0c0c12;
-  --color-surface-dark: #161623;
-  --color-text: #1a1a24;
-  --color-text-dark: #f1f0ff;
-  --color-text-muted: #656475;
-  --color-text-faint: #8b8a9f;
-  --color-border: #f0eff6;
-  --color-border-brand: #e3e1f5;
-  --color-orange-accent: #e07a5f;
-  --color-orange-bg: #ffebe0;
-  --color-red-accent: #ff4d6d;
-  --color-red-light: #fee2e2;
+  --color-brand-green: var(--color-green-200);
+  --color-brand-mute-green: var(--color-green-600);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
 
-  /* Extended Border Radii */
-  --radius-2xl: 16px;
-  --radius-3xl: 24px;
-  --radius-4xl: 32px;
+  --color-light: #f8fafc;
+  --color-dark: #15202b;
+  --color-dark-100: #203042;
+  --color-dark-200: #111a24;
+
+  --radius: 0.875rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-primary: var(--color-brand-green);
+  --color-primary-foreground: #ffffff;
+  --color-muted: var(--surface-muted);
+  --color-muted-foreground: var(--color-gray-400);
+  --color-accent: var(--color-green-100);
+  --color-accent-foreground: var(--color-green-700);
+  --color-destructive: var(--danger);
+  --color-input: var(--border);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  min-height: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  border-color: var(--border);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 45%, transparent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-brand-green) 24%, transparent);
+  color: var(--foreground);
+}
+
+.material-symbols-outlined {
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Image, Modal, TextInput, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Switch } from '@wear-next/ui';
+import { Switch } from '@wear-next/ui-native';
 
 interface Props {
   styles?: any;

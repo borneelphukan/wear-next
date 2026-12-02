@@ -7,11 +7,11 @@
       "@/*": [
         "./*"
       ],
-      "@wear-next/ui": [
-        "../../packages/ui/src/index.ts"
+      "@wear-next/ui-native": [
+        "../../packages/ui-native/src/index.ts"
       ],
-      "@wear-next/ui/*": [
-        "../../packages/ui/src/*"
+      "@wear-next/ui-native/*": [
+        "../../packages/ui-native/src/*"
       ],
       "@wear-next/shared": [
         "../../packages/shared/src/index.ts"

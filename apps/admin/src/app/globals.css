@@ -1,0 +1,4 @@
+@import "@wear-next/ui/lib/main.css";
+
+@source "../**/*.ts";
+@source "../**/*.tsx";

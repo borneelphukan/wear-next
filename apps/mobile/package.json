@@ -20,7 +20,7 @@
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
     "@wear-next/shared": "workspace:*",
-    "@wear-next/ui": "workspace:*",
+    "@wear-next/ui-native": "workspace:*",
     "axios": "^1.13.5",
     "date-fns": "^4.1.0",
     "expo": "~54.0.10",
