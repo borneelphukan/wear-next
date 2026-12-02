@@ -139,12 +139,18 @@ No build script and no dist — mobile imports the TS source via its tsconfig pa
 
 ### Exports (`src/index.ts`)
 
-| Export   | File                       | Notes                                                                 |
-| -------- | -------------------------- | --------------------------------------------------------------------- |
-| `Icon`   | `components/icon.tsx`      | Material icon wrapper (`IconType`, `IconColor`, `IconSize`, `IconProps`) |
-| `Button` | `components/button.tsx`    | RN `TouchableOpacity` with variants `primary/success/destructive/outline/secondary/ghost/link`, sizes, `isLoading`, `icon`, `label` |
-| `Switch` | `components/switch.tsx`    | Used by mobile Settings for preference toggles                        |
-| `Label`  | `components/label.tsx`     | RN text label                                                         |
+`@wear-next/ui-native` mirrors the 40-component inventory from `@wear-next/ui`, implemented with React Native primitives + NativeWind.
+
+| Group                 | Exports                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core                  | `Icon`, `Button`, `Label`, `Layout`                                                                                                                  |
+| Actions & inputs      | `Switch`, `Checkbox`, `RadioGroup`, `RadioGroupItem`, `Input`, `TextArea`, `TagInput`, `Select`, `SearchBar`, `DatePicker`, `Calendar`, `Upload`, `Dropdown`, `DropdownButton`, `DropdownMenu*` |
+| Toggles & selection   | `Toggle`, `toggleVariants`, `ToggleGroup`, `ToggleGroupItem`, `SegmentedControl`, `Tabs`                                                             |
+| Feedback & status     | `Alert`, `Badge`, `Spinner`, `SpinnerCustom`, `Skeleton`, `TableSkeleton`, `ButtonSkeleton`, `AvatarSkeleton`, `KanbanCardSkeleton`, `ProfileSkeleton`, `Popup` |
+| Overlays & navigation | `Dialog*`, `AlertDialog*`, `Popover*`, `Menubar*`, `NavigationMenu*`, `Breadcrumb*`, `Sidebar`                                                       |
+| Content & layout      | `Card*`, `Avatar*`, `Accordion*`, `Carousel*`, `Stepper*`, `Table`                                                                                   |
+
+`Icon` is a Material icon wrapper (`IconType`, `IconColor`, `IconSize`, `IconProps`). `Button` wraps `TouchableOpacity` with variants `primary/success/destructive/outline/secondary/ghost/link`, sizes, `isLoading`, `icon`, and `label`. `Switch` is used by mobile Settings for preference toggles.
 
 `src/nativewind-env.d.ts` provides the NativeWind type reference.
 

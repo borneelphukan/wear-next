@@ -164,12 +164,18 @@ Also defines `borderRadius` (`2xl` 16, `3xl` 24, `4xl` 32) and a full `gray-*`, 
 
 ### Native component inventory
 
-| Component | Notes                                                                 |
-| --------- | --------------------------------------------------------------------- |
-| `Button`  | `TouchableOpacity`; variants `primary/success/destructive/outline/secondary/ghost/link`; sizes `md/sm/lg/icon`; `isLoading`; `icon`; `label` |
-| `Switch`  | Controlled `checked` + `onChange(checked)`, or uncontrolled `defaultChecked`; `label`, `hint`, `error`, `disabled` |
-| `Label`   | RN text label                                                         |
-| `Icon`    | Material icon wrapper with `IconType`, `IconColor`, `IconSize`        |
+The native package mirrors the 40 components in `@wear-next/ui`, built with React Native primitives + NativeWind.
+
+| Group                 | Components                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core                  | `Button`, `Icon`, `Label`, `Layout`                                                                                                                  |
+| Actions & inputs      | `Switch`, `Checkbox`, `RadioGroup`, `Input`, `TextArea`, `TagInput`, `Select`, `SearchBar`, `DatePicker`, `Calendar`, `Upload`, `Dropdown`, `DropdownButton`, `DropdownMenu*` |
+| Toggles & selection   | `Toggle`, `ToggleGroup`, `SegmentedControl`, `Tabs`                                                                                                  |
+| Feedback & status     | `Alert`, `Badge`, `Spinner`, `Skeleton`, `TableSkeleton`, `ButtonSkeleton`, `AvatarSkeleton`, `KanbanCardSkeleton`, `ProfileSkeleton`, `Popup`       |
+| Overlays & navigation | `Dialog*`, `AlertDialog*`, `Popover*`, `Menubar*`, `NavigationMenu*`, `Breadcrumb*`, `Sidebar`                                                       |
+| Content & layout      | `Card*`, `Avatar*`, `Accordion*`, `Carousel*`, `Stepper*`, `Table`                                                                                   |
+
+`Button` wraps `TouchableOpacity` with variants `primary/success/destructive/outline/secondary/ghost/link`, sizes `md/sm/lg/icon`, `isLoading`, `icon`, and `label`. `Switch` is controlled with `checked` + `onChange(checked)` (or uncontrolled with `defaultChecked`), plus `label`, `hint`, `error`, and `disabled`. `Icon` is a Material icon wrapper with `IconType`, `IconColor`, and `IconSize`.
 
 Usage example:
 
@@ -188,7 +194,7 @@ import { Switch } from "@wear-next/ui-native";
 
 - Use React Native primitives (`View`, `Text`, `TouchableOpacity`, `TextInput`, `ScrollView`) — never DOM elements.
 - Use `className` with NativeWind; dynamic colors that NativeWind cannot express are passed via `style`.
-- Icons come from `@expo/vector-icons` (MaterialCommunityIcons) or `SharedIcons.tsx`, not Material Symbols.
+- Icons come from `@expo/vector-icons` (`MaterialIcons`) or `SharedIcons.tsx`, not Material Symbols.
 - The dashboard also computes inline theme colors (`themeBg`, `themeSurface`, `themeText`, `themeBorder`) for the shell/sidebar.
 
 ### Adding a native component

@@ -124,7 +124,7 @@ apps/backend ─► @wear-next/shared  (declared, not imported)
 
 | Consumer       | Depends on (workspace)                          | Actually imports                     |
 | -------------- | ----------------------------------------------- | ------------------------------------ |
-| `mobile`       | `@wear-next/ui-native`, `@wear-next/shared`     | `ui-native` (`Switch`); `shared` (`loginSchema`, `registerSchema`) |
+| `mobile`       | `@wear-next/ui-native`, `@wear-next/shared`     | `ui-native` (`Button`, `Switch`, `Input`, etc.); `shared` (`loginSchema`, `registerSchema`) |
 | `@wear-next/admin` | `@wear-next/ui`, `@wear-next/shared`        | `ui` only (no `shared` import yet)   |
 | `backend`      | `@wear-next/shared`                             | none (`zod` directly, but no schemas) |
 
