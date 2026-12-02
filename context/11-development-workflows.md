@@ -4,14 +4,14 @@ Practical, copy-pasteable workflows for running and working on **wear-next** loc
 
 ## Requirements
 
-| Tool       | Version                          | Source / note                                             |
-| ---------- | -------------------------------- | --------------------------------------------------------- |
-| Node       | `>=20`                           | root `package.json` `engines`                             |
-| pnpm       | `11.13.0`                        | root `packageManager`; use `corepack pnpm` (global pnpm is older) |
-| PostgreSQL | local install                    | root `.env` `DATABASE_URL` (committed file points at port **5433**) |
-| OpenAI key | optional in dev                  | `apps/backend/.env` `OPENAI_API_KEY`; absent → vision simulation, chat errors |
+| Tool       | Version         | Source / note                                                                 |
+| ---------- | --------------- | ----------------------------------------------------------------------------- |
+| Node       | `>=22.13`       | root `package.json` `engines`                                                 |
+| pnpm       | `11.13.0`       | root `packageManager`; use `corepack pnpm` (global pnpm is older)             |
+| PostgreSQL | local install   | root `.env` `DATABASE_URL` (committed file points at port **5433**)           |
+| OpenAI key | optional in dev | `apps/backend/.env` `OPENAI_API_KEY`; absent → vision simulation, chat errors |
 
-There is **no** Redis, Docker, or CI requirement. `.npmrc` pins `onlyBuiltDependencies` (including stale `lmdb`/`msgpackr-extract` entries) — do not remove without a working alternative.
+There is **no** Redis or Docker requirement. CI runs on GitHub Actions (`.github/workflows/ci.yml`) and executes lint, type checks, build, and format checks. `.npmrc` pins `onlyBuiltDependencies` (including stale `lmdb`/`msgpackr-extract` entries) — do not remove without a working alternative.
 
 ## Install
 
@@ -26,12 +26,12 @@ corepack pnpm install
 
 ## Environment Files
 
-| File                  | Status            | Variables                                                        |
-| --------------------- | ----------------- | ---------------------------------------------------------------- |
-| `/.env`               | committed         | `DATABASE_URL`, `JWT_SECRET`, `PORT`                             |
-| `/apps/backend/.env`  | gitignored        | `OPENAI_API_KEY` (and any backend overrides)                     |
-| `/apps/admin/.env*`   | gitignored        | optional `BACKEND_URL`, `NEXT_PUBLIC_API_URL`                    |
-| `/apps/mobile/.env*`  | not used          | mobile derives the API URL from Expo `hostUri`                   |
+| File                 | Status     | Variables                                      |
+| -------------------- | ---------- | ---------------------------------------------- |
+| `/.env`              | committed  | `DATABASE_URL`, `JWT_SECRET`, `PORT`           |
+| `/apps/backend/.env` | gitignored | `OPENAI_API_KEY` (and any backend overrides)   |
+| `/apps/admin/.env*`  | gitignored | optional `BACKEND_URL`, `NEXT_PUBLIC_API_URL`  |
+| `/apps/mobile/.env*` | not used   | mobile derives the API URL from Expo `hostUri` |
 
 `.env` is gitignored globally, so the committed root `.env` is a local convenience — a fresh clone must create it:
 
@@ -81,35 +81,37 @@ Turbo runs `dev` in **every** package that defines it: `backend`, `@wear-next/ad
 
 ### Individually
 
-| Target        | Command                                          | URL / effect                       |
-| ------------- | ------------------------------------------------ | ---------------------------------- |
-| Backend       | `corepack pnpm --filter backend dev`             | `http://localhost:4000` (watch)    |
-| Backend (prod-like) | `corepack pnpm --filter backend build && corepack pnpm --filter backend start:prod` | `node dist/src/main` |
-| Admin         | `corepack pnpm --filter @wear-next/admin dev`    | `http://localhost:3000`            |
-| Admin (prod)  | `corepack pnpm --filter @wear-next/admin build` then `start` | `next start -p 3000`   |
-| Mobile        | `corepack pnpm --filter mobile dev`              | Expo / Metro, default 8081         |
-| Mobile iOS    | `corepack pnpm --filter mobile ios`              | simulator                          |
-| Mobile Android| `corepack pnpm --filter mobile android`          | emulator                           |
-| Mobile web    | `corepack pnpm --filter mobile web`              | static web output                  |
+| Target              | Command                                                                             | URL / effect                    |
+| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------- |
+| Backend             | `corepack pnpm --filter backend dev`                                                | `http://localhost:4000` (watch) |
+| Backend (prod-like) | `corepack pnpm --filter backend build && corepack pnpm --filter backend start:prod` | `node dist/src/main`            |
+| Admin               | `corepack pnpm --filter @wear-next/admin dev`                                       | `http://localhost:3000`         |
+| Admin (prod)        | `corepack pnpm --filter @wear-next/admin build` then `start`                        | `next start -p 3000`            |
+| Mobile              | `corepack pnpm --filter mobile dev`                                                 | Expo / Metro, default 8081      |
+| Mobile iOS          | `corepack pnpm --filter mobile ios`                                                 | simulator                       |
+| Mobile Android      | `corepack pnpm --filter mobile android`                                             | emulator                        |
+| Mobile web          | `corepack pnpm --filter mobile web`                                                 | static web output               |
 
 ### Root scripts
 
-| Script            | Command                          |
-| ----------------- | -------------------------------- |
-| `build`           | `turbo build`                    |
-| `dev`             | `turbo dev`                      |
-| `lint`            | `turbo lint`                     |
-| `format`          | `prettier --write` on ts/tsx/md/js/json |
-| `clean`           | `rm -rf node_modules` (does **not** remove app build dirs) |
+| Script         | Command                                                    |
+| -------------- | ---------------------------------------------------------- |
+| `build`        | `turbo build`                                              |
+| `dev`          | `turbo dev`                                                |
+| `lint`         | `turbo lint`                                               |
+| `check-types`  | `turbo check-types`                                        |
+| `format`       | `prettier --write` on ts/tsx/md/js/json                    |
+| `format:check` | `prettier --check` on ts/tsx/md/js/json                    |
+| `clean`        | `rm -rf node_modules` (does **not** remove app build dirs) |
 
 ## Ports
 
-| Service          | Port | Config                                             |
-| ---------------- | ---- | -------------------------------------------------- |
-| NestJS backend   | 4000 | `process.env.PORT \|\| 4000`, host `0.0.0.0`       |
-| Next.js admin    | 3000 | hardcoded `-p 3000` in scripts                     |
-| Expo / Metro     | 8081 | Expo default                                       |
-| PostgreSQL       | 5433 | value in root `.env`                               |
+| Service        | Port | Config                                       |
+| -------------- | ---- | -------------------------------------------- |
+| NestJS backend | 4000 | `process.env.PORT \|\| 4000`, host `0.0.0.0` |
+| Next.js admin  | 3000 | hardcoded `-p 3000` in scripts               |
+| Expo / Metro   | 8081 | Expo default                                 |
+| PostgreSQL     | 5433 | value in root `.env`                         |
 
 Admin calls `/admin/*` same-origin; `next.config.ts` rewrites to `BACKEND_URL ?? http://localhost:4000`. Mobile builds `http://<expo-host-ip>:4000`.
 
@@ -168,20 +170,20 @@ The mobile app derives the host from Expo's `hostUri`. If a device cannot reach 
 
 ## Troubleshooting
 
-| Symptom                                             | Cause / fix                                                                 |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| `429 Too Many Requests` in dev                      | Global throttle is 10 req/min/IP (admin 30, admin auth 5). Wait a minute or raise limits temporarily. |
-| Admin shows “Loading admin panel…” forever          | `ready` never flips because localStorage threw; check the browser console.   |
-| Admin API 404s on `/admin/*`                        | Backend not running, wrong `BACKEND_URL`, or `NEXT_PUBLIC_API_URL` bypassing the proxy. |
-| `Can't reach database server`                       | Postgres not running or `DATABASE_URL` wrong port/db.                       |
-| Prisma “table does not exist”                       | Run `prisma db push`.                                                       |
-| AI chat fails, vision says “Simulated Classic Tee”   | `OPENAI_API_KEY` missing. Vision simulates; chat needs the key.             |
-| Mobile cannot reach backend                         | Wrong `hostUri`/LAN; see “Change the mobile backend host”.                  |
-| Metro “Invalid hook call” / duplicate React         | A second React/React Native got hoisted; keep `metro.config.js` `extraNodeModules` and run `corepack pnpm install`. |
-| Expo cache weirdness                                | `corepack pnpm --filter mobile dev` already runs `expo start --clear`.      |
-| `@wear-next/ui` changes not appearing               | Admin aliases to source; restart `next dev` if Tailwind cached classes.     |
-| Stale Turbo cache after refactor                    | Delete `.turbo/` (gitignored) or run `turbo build --force`.                 |
-| `next build` passes but types are broken            | Next build ignores ESLint/type errors here; run `check-types` explicitly.   |
+| Symptom                                            | Cause / fix                                                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `429 Too Many Requests` in dev                     | Global throttle is 10 req/min/IP (admin 30, admin auth 5). Wait a minute or raise limits temporarily.               |
+| Admin shows “Loading admin panel…” forever         | `ready` never flips because localStorage threw; check the browser console.                                          |
+| Admin API 404s on `/admin/*`                       | Backend not running, wrong `BACKEND_URL`, or `NEXT_PUBLIC_API_URL` bypassing the proxy.                             |
+| `Can't reach database server`                      | Postgres not running or `DATABASE_URL` wrong port/db.                                                               |
+| Prisma “table does not exist”                      | Run `prisma db push`.                                                                                               |
+| AI chat fails, vision says “Simulated Classic Tee” | `OPENAI_API_KEY` missing. Vision simulates; chat needs the key.                                                     |
+| Mobile cannot reach backend                        | Wrong `hostUri`/LAN; see “Change the mobile backend host”.                                                          |
+| Metro “Invalid hook call” / duplicate React        | A second React/React Native got hoisted; keep `metro.config.js` `extraNodeModules` and run `corepack pnpm install`. |
+| Expo cache weirdness                               | `corepack pnpm --filter mobile dev` already runs `expo start --clear`.                                              |
+| `@wear-next/ui` changes not appearing              | Admin aliases to source; restart `next dev` if Tailwind cached classes.                                             |
+| Stale Turbo cache after refactor                   | Delete `.turbo/` (gitignored) or run `turbo build --force`.                                                         |
+| `next build` passes but types are broken           | Next build ignores ESLint/type errors here; run `check-types` explicitly.                                           |
 
 ## Workspace Command Cheat Sheet
 
@@ -191,12 +193,12 @@ corepack pnpm --filter @wear-next/admin <script>
 corepack pnpm --filter mobile <script>
 corepack pnpm --filter @wear-next/shared <script>
 corepack pnpm --filter @wear-next/ui <script>
-corepack pnpm --filter @wear-next/ui-native <script>   # no scripts defined
+corepack pnpm --filter @wear-next/ui-native <script>   # e.g. check-types
 ```
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; root `package.json`, `pnpm-workspace.yaml`, `.npmrc`, `.env` keys, `turbo.json`, every workspace `package.json`, `apps/backend/{main.ts,prisma.config.ts,prisma/seed.ts}`, `apps/admin/next.config.ts`, `.gitignore`).
+Last verified against: 2026-12-02 (working tree on `main`; root `README.md`, `package.json`, `pnpm-workspace.yaml`, `.npmrc`, `.env` keys, `turbo.json`, `.prettierignore`, `.github/workflows/ci.yml`, every workspace `package.json`, `apps/backend/{main.ts,prisma.config.ts,prisma/seed.ts}`, `apps/admin/next.config.ts`, `.gitignore`).
 
 Update trigger:
 

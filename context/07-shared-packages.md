@@ -2,11 +2,11 @@
 
 Three workspace packages, all `"private": true`, all resolved from source. No package is published.
 
-| Package                | Path                  | Consumers                     | Source entry             | Build              |
-| ---------------------- | --------------------- | ----------------------------- | ------------------------ | ------------------ |
-| `@wear-next/shared`    | `packages/shared`     | mobile (admin/backend declare but don't import) | `src/index.ts` | `vite build` → `dist/` |
-| `@wear-next/ui`        | `packages/ui`         | admin                         | `lib/index.ts`           | `vite build` → `dist/ui.js` |
-| `@wear-next/ui-native` | `packages/ui-native`  | mobile                        | `src/index.ts`           | none (consumed as source) |
+| Package                | Path                 | Consumers                                       | Source entry   | Build                       |
+| ---------------------- | -------------------- | ----------------------------------------------- | -------------- | --------------------------- |
+| `@wear-next/shared`    | `packages/shared`    | mobile (admin/backend declare but don't import) | `src/index.ts` | `vite build` → `dist/`      |
+| `@wear-next/ui`        | `packages/ui`        | admin                                           | `lib/index.ts` | `vite build` → `dist/ui.js` |
+| `@wear-next/ui-native` | `packages/ui-native` | mobile                                          | `src/index.ts` | none (consumed as source)   |
 
 > Naming trap: the web package's source lives in **`lib/`**, not `src/`. The native package uses `src/`.
 
@@ -20,7 +20,13 @@ Three workspace packages, all `"private": true`, all resolved from source. No pa
   "main": "./src/index.ts",
   "module": "./src/index.ts",
   "types": "./src/index.ts",
-  "exports": { ".": { "types": "./src/index.ts", "import": "./src/index.ts", "default": "./src/index.ts" } },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",
@@ -38,8 +44,8 @@ Dependencies: `zod ^3.22.4`, `zod-openapi ^5.4.1`. Dev: `vite`, `vite-plugin-dts
 The package contains **only the wear-next auth schemas**. The Graminate schema
 families that originally came with the copied package have been removed.
 
-| File | Exports |
-| --- | --- |
+| File               | Exports                                                        |
+| ------------------ | -------------------------------------------------------------- |
 | `src/auth/auth.ts` | `loginSchema`, `registerSchema`, `LoginInput`, `RegisterInput` |
 
 > The backend declares `@wear-next/shared` but imports **nothing** from it. If you add shared schemas to backend validation, you must also wire a validation pipe (none exists today) — see [04](./04-backend-api.md).
@@ -85,30 +91,30 @@ Config `vitest.config.ts`: `environment: "node"`, `globals: true`, `include: ["t
 
 ### Local component inventory (`packages/ui/lib/components/`)
 
-| Category        | Files / exports                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| Buttons         | `button.tsx` (`Button`, `buttonVariants`, `ButtonSkeleton`), `button-dropdown.tsx`                     |
-| Forms           | `input.tsx` (`Input`), `textarea.tsx`, `label.tsx`, `checkbox.tsx`, `radio-group.tsx`, `select.tsx`, `switch.tsx` (`Switch`), `toggle.tsx`, `toggle-group.tsx`, `datepicker.tsx`, `calendar.tsx`, `upload.tsx`, `tag-input.tsx` |
-| Layout          | `layout.tsx`, `card.tsx` (`Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`), `sidebar.tsx` (`Sidebar`), `tabs.tsx`, `breadcrumb.tsx`, `stepper.tsx`, `skeleton.tsx`, `spinner.tsx` |
-| Overlays        | `dialog.tsx`, `alert-dialog.tsx`, `popover.tsx`, `popup.tsx` (`Popup`), `dropdown.tsx`, `dropdownMenu.tsx`, `accordion.tsx`, `menubar.tsx`, `navigation-menu.tsx` |
-| Data display    | `table.tsx`, `badge.tsx`, `avatar.tsx`, `searchbar.tsx`, `segmentedControl.tsx` (`SegmentedControl`)    |
-| Feedback        | `alert.tsx`, `spinner.tsx`, `skeleton.tsx`                                                             |
-| Media           | `carousel.tsx`, `icon.tsx` (`Icon`), `calendar.tsx`                                                     |
-| Utilities       | `lib/utils.ts` (`cn`), `lib/hooks/useMobile.ts`, `lib/types.ts` (`CountryCode`)                        |
+| Category     | Files / exports                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buttons      | `button.tsx` (`Button`, `buttonVariants`, `ButtonSkeleton`), `button-dropdown.tsx`                                                                                                                                                |
+| Forms        | `input.tsx` (`Input`), `textarea.tsx`, `label.tsx`, `checkbox.tsx`, `radio-group.tsx`, `select.tsx`, `switch.tsx` (`Switch`), `toggle.tsx`, `toggle-group.tsx`, `datepicker.tsx`, `calendar.tsx`, `upload.tsx`, `tag-input.tsx`   |
+| Layout       | `layout.tsx`, `card.tsx` (`Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`), `sidebar.tsx` (`Sidebar`), `tabs.tsx`, `breadcrumb.tsx`, `stepper.tsx`, `skeleton.tsx`, `spinner.tsx` |
+| Overlays     | `dialog.tsx`, `alert-dialog.tsx`, `popover.tsx`, `popup.tsx` (`Popup`), `dropdown.tsx`, `dropdownMenu.tsx`, `accordion.tsx`, `menubar.tsx`, `navigation-menu.tsx`                                                                 |
+| Data display | `table.tsx`, `badge.tsx`, `avatar.tsx`, `searchbar.tsx`, `segmentedControl.tsx` (`SegmentedControl`)                                                                                                                              |
+| Feedback     | `alert.tsx`, `spinner.tsx`, `skeleton.tsx`                                                                                                                                                                                        |
+| Media        | `carousel.tsx`, `icon.tsx` (`Icon`), `calendar.tsx`                                                                                                                                                                               |
+| Utilities    | `lib/utils.ts` (`cn`), `lib/hooks/useMobile.ts`, `lib/types.ts` (`CountryCode`)                                                                                                                                                   |
 
 > `popover.tsx` is used internally by `datepicker` and `tag-input` but is **not exported** from `lib/index.ts`. Import it from its file path if needed, or add the export.
 
 ### Commonly used APIs (verified)
 
-| Component          | Key props                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Component          | Key props                                                                                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`           | `variant` (`primary`, `success`, `destructive`, `outline`, `secondary`, `ghost`, `link`, `home`), `size` (`md`, `sm`, `lg`, `icon`), `shape`, `isLoading`, `icon: { left?, right? }`, `label` |
-| `Input`            | all `<input>` props + required `id`/`label`, `icon: { left?, right? }`, `hideLabel`, `hint`, `error`, `dropdown`, `countryCode`, `options` |
-| `Switch`           | `id` (required), `label`, `hideLabel`, `hint`, `error`, `checked`, `defaultChecked`, `onChange(checked)` |
-| `Sidebar`          | `items: SidebarItem[]`, `activePath`, `isOpen`, `isCollapsed`, `onToggleCollapse`, `onNavigate(path)`; `SidebarItem = { label, icon, path?, section?, basePath?, subItems? }` |
-| `Popup`            | `isOpen`, `onClose`, `title`, `text`, `variant` (`success`/`error`/`info`/`warning`), `confirmButtonText`, `cancelButtonText`, `showCancelButton`, `onConfirm` |
-| `SegmentedControl` | `options: { first, second }`, `defaultValue: "first" | "second"`, plus Radix RadioGroup props |
-| `Icon`             | `type` (Material Symbol name), `size` (`xs`…`lg` or number), `color`                                 |
+| `Input`            | all `<input>` props + required `id`/`label`, `icon: { left?, right? }`, `hideLabel`, `hint`, `error`, `dropdown`, `countryCode`, `options`                                                    |
+| `Switch`           | `id` (required), `label`, `hideLabel`, `hint`, `error`, `checked`, `defaultChecked`, `onChange(checked)`                                                                                      |
+| `Sidebar`          | `items: SidebarItem[]`, `activePath`, `isOpen`, `isCollapsed`, `onToggleCollapse`, `onNavigate(path)`; `SidebarItem = { label, icon, path?, section?, basePath?, subItems? }`                 |
+| `Popup`            | `isOpen`, `onClose`, `title`, `text`, `variant` (`success`/`error`/`info`/`warning`), `confirmButtonText`, `cancelButtonText`, `showCancelButton`, `onConfirm`                                |
+| `SegmentedControl` | `options: { first, second }`, `defaultValue: "first"                                                                                                                                          | "second"`, plus Radix RadioGroup props |
+| `Icon`             | `type` (Material Symbol name), `size` (`xs`…`lg` or number), `color`                                                                                                                          |
 
 ### Component conventions
 
@@ -141,14 +147,14 @@ No build script and no dist — mobile imports the TS source via its tsconfig pa
 
 `@wear-next/ui-native` mirrors the 40-component inventory from `@wear-next/ui`, implemented with React Native primitives + NativeWind.
 
-| Group                 | Exports                                                                                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core                  | `Icon`, `Button`, `Label`, `Layout`                                                                                                                  |
+| Group                 | Exports                                                                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core                  | `Icon`, `Button`, `Label`, `Layout`                                                                                                                                                             |
 | Actions & inputs      | `Switch`, `Checkbox`, `RadioGroup`, `RadioGroupItem`, `Input`, `TextArea`, `TagInput`, `Select`, `SearchBar`, `DatePicker`, `Calendar`, `Upload`, `Dropdown`, `DropdownButton`, `DropdownMenu*` |
-| Toggles & selection   | `Toggle`, `toggleVariants`, `ToggleGroup`, `ToggleGroupItem`, `SegmentedControl`, `Tabs`                                                             |
-| Feedback & status     | `Alert`, `Badge`, `Spinner`, `SpinnerCustom`, `Skeleton`, `TableSkeleton`, `ButtonSkeleton`, `AvatarSkeleton`, `KanbanCardSkeleton`, `ProfileSkeleton`, `Popup` |
-| Overlays & navigation | `Dialog*`, `AlertDialog*`, `Popover*`, `Menubar*`, `NavigationMenu*`, `Breadcrumb*`, `Sidebar`                                                       |
-| Content & layout      | `Card*`, `Avatar*`, `Accordion*`, `Carousel*`, `Stepper*`, `Table`                                                                                   |
+| Toggles & selection   | `Toggle`, `toggleVariants`, `ToggleGroup`, `ToggleGroupItem`, `SegmentedControl`, `Tabs`                                                                                                        |
+| Feedback & status     | `Alert`, `Badge`, `Spinner`, `SpinnerCustom`, `Skeleton`, `TableSkeleton`, `ButtonSkeleton`, `AvatarSkeleton`, `KanbanCardSkeleton`, `ProfileSkeleton`, `Popup`                                 |
+| Overlays & navigation | `Dialog*`, `AlertDialog*`, `Popover*`, `Menubar*`, `NavigationMenu*`, `Breadcrumb*`, `Sidebar`                                                                                                  |
+| Content & layout      | `Card*`, `Avatar*`, `Accordion*`, `Carousel*`, `Stepper*`, `Table`                                                                                                                              |
 
 `Icon` is a Material icon wrapper (`IconType`, `IconColor`, `IconSize`, `IconProps`). `Button` wraps `TouchableOpacity` with variants `primary/success/destructive/outline/secondary/ghost/link`, sizes, `isLoading`, `icon`, and `label`. `Switch` is used by mobile Settings for preference toggles.
 
@@ -164,12 +170,12 @@ No build script and no dist — mobile imports the TS source via its tsconfig pa
 
 ## Adding a Shared Thing — Quick Rules
 
-| Need                              | Put it in                    | Then                                                 |
-| --------------------------------- | ---------------------------- | ---------------------------------------------------- |
-| Request/response Zod validation   | `packages/shared/src/<area>` | export from `src/index.ts`; import in mobile/admin   |
-| Reusable web UI                   | `packages/ui/lib/components` | export from `lib/index.ts`; build/use in admin       |
-| Reusable native UI                | `packages/ui-native/src/components` | export from `src/index.ts`; use in mobile    |
-| A domain-only type                | The consuming app (`admin/src/lib/types.ts` or inline) | —                                    |
+| Need                            | Put it in                                              | Then                                               |
+| ------------------------------- | ------------------------------------------------------ | -------------------------------------------------- |
+| Request/response Zod validation | `packages/shared/src/<area>`                           | export from `src/index.ts`; import in mobile/admin |
+| Reusable web UI                 | `packages/ui/lib/components`                           | export from `lib/index.ts`; build/use in admin     |
+| Reusable native UI              | `packages/ui-native/src/components`                    | export from `src/index.ts`; use in mobile          |
+| A domain-only type              | The consuming app (`admin/src/lib/types.ts` or inline) | —                                                  |
 
 ---
 

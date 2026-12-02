@@ -19,30 +19,30 @@ Stored as a PostgreSQL enum. Default for a new `Admin` is `CEO` at the schema le
 
 ## Models Overview
 
-| Prisma model    | Table (`@@map`) | Purpose                                              | Primary key        |
-| --------------- | --------------- | ---------------------------------------------------- | ------------------ |
-| `Admin`         | `admins`        | Staff accounts for the admin panel                   | `id Int @id @default(autoincrement())` |
-| `User`          | `users`         | Consumer accounts                                    | `id Int @id @default(autoincrement())` |
-| `ActivityLog`   | `activity_logs` | One row per user per day (no relation wired)         | `id Int @id @default(autoincrement())` |
-| `Device`        | `devices`       | Paired wearable device per user                      | `id Int @id @default(autoincrement())` |
-| `Wardrobe`      | `wardrobes`     | Clothing items                                       | `id Int @id @default(autoincrement())` |
-| `CalendarEvent` | `calendar_events` | Outfit/calendar events per user                    | `id Int @id @default(autoincrement())` |
+| Prisma model    | Table (`@@map`)   | Purpose                                      | Primary key                            |
+| --------------- | ----------------- | -------------------------------------------- | -------------------------------------- |
+| `Admin`         | `admins`          | Staff accounts for the admin panel           | `id Int @id @default(autoincrement())` |
+| `User`          | `users`           | Consumer accounts                            | `id Int @id @default(autoincrement())` |
+| `ActivityLog`   | `activity_logs`   | One row per user per day (no relation wired) | `id Int @id @default(autoincrement())` |
+| `Device`        | `devices`         | Paired wearable device per user              | `id Int @id @default(autoincrement())` |
+| `Wardrobe`      | `wardrobes`       | Clothing items                               | `id Int @id @default(autoincrement())` |
+| `CalendarEvent` | `calendar_events` | Outfit/calendar events per user              | `id Int @id @default(autoincrement())` |
 
 All primary keys are auto-incrementing integers (not UUIDs). All models include `createdAt`/`updatedAt` except `Wardrobe` (only `date_added`) and `ActivityLog` (both `date` and `createdAt`).
 
 ## `Admin` — `admins`
 
-| Field       | Type        | Attributes / default              | Notes                          |
-| ----------- | ----------- | --------------------------------- | ------------------------------ |
-| `id`        | `Int`       | `@id @default(autoincrement())`   | JWT `sub`                      |
-| `email`     | `String`    | `@unique`                         | Login identifier               |
-| `password`  | `String`    | —                                 | bcrypt hash (cost 10)          |
-| `firstName` | `String`    | —                                 | Required by schema             |
-| `lastName`  | `String`    | —                                 | Required by schema             |
-| `role`      | `AdminRole` | `@default(CEO)`                   | Set explicitly on register     |
-| `darkMode`  | `Boolean`   | `@default(false)`                 | Persisted preference           |
-| `createdAt` | `DateTime`  | `@default(now())`                 |                                |
-| `updatedAt` | `DateTime`  | `@updatedAt`                      |                                |
+| Field       | Type        | Attributes / default            | Notes                      |
+| ----------- | ----------- | ------------------------------- | -------------------------- |
+| `id`        | `Int`       | `@id @default(autoincrement())` | JWT `sub`                  |
+| `email`     | `String`    | `@unique`                       | Login identifier           |
+| `password`  | `String`    | —                               | bcrypt hash (cost 10)      |
+| `firstName` | `String`    | —                               | Required by schema         |
+| `lastName`  | `String`    | —                               | Required by schema         |
+| `role`      | `AdminRole` | `@default(CEO)`                 | Set explicitly on register |
+| `darkMode`  | `Boolean`   | `@default(false)`               | Persisted preference       |
+| `createdAt` | `DateTime`  | `@default(now())`               |                            |
+| `updatedAt` | `DateTime`  | `@updatedAt`                    |                            |
 
 No relations. Managed only by `AdminAuthController` / `AdminService`.
 
@@ -54,38 +54,38 @@ No relations. Managed only by `AdminAuthController` / `AdminService`.
 
 ## `User` — `users`
 
-| Field        | Type       | Attributes / default        | Notes                                |
-| ------------ | ---------- | --------------------------- | ------------------------------------ |
-| `id`         | `Int`      | `@id @default(autoincrement())` | JWT `sub`                        |
-| `email`      | `String`   | `@unique`                   | Login identifier                     |
-| `password`   | `String`   | —                           | bcrypt hash (cost 10)                |
-| `firstName`  | `String`   | —                           | Empty string allowed by service      |
-| `lastName`   | `String`   | —                           | Empty string allowed by service      |
-| `phone`      | `String?`  | nullable                    | Optional                             |
-| `useCelsius` | `Boolean`  | `@default(true)`            | Temperature preference               |
-| `darkMode`   | `Boolean`  | `@default(false)`           | Theme preference                     |
-| `createdAt`  | `DateTime` | `@default(now())`           | Used for “joined” sorting            |
-| `updatedAt`  | `DateTime` | `@updatedAt`                |                                      |
+| Field        | Type       | Attributes / default            | Notes                           |
+| ------------ | ---------- | ------------------------------- | ------------------------------- |
+| `id`         | `Int`      | `@id @default(autoincrement())` | JWT `sub`                       |
+| `email`      | `String`   | `@unique`                       | Login identifier                |
+| `password`   | `String`   | —                               | bcrypt hash (cost 10)           |
+| `firstName`  | `String`   | —                               | Empty string allowed by service |
+| `lastName`   | `String`   | —                               | Empty string allowed by service |
+| `phone`      | `String?`  | nullable                        | Optional                        |
+| `useCelsius` | `Boolean`  | `@default(true)`                | Temperature preference          |
+| `darkMode`   | `Boolean`  | `@default(false)`               | Theme preference                |
+| `createdAt`  | `DateTime` | `@default(now())`               | Used for “joined” sorting       |
+| `updatedAt`  | `DateTime` | `@updatedAt`                    |                                 |
 
 Relations (all one-to-many, cascade delete):
 
-| Relation         | Child model     | FK                       |
-| ---------------- | --------------- | ------------------------ |
-| `devices`        | `Device[]`      | `Device.userId`          |
-| `wardrobes`      | `Wardrobe[]`    | `Wardrobe.userId`        |
+| Relation         | Child model       | FK                     |
+| ---------------- | ----------------- | ---------------------- |
+| `devices`        | `Device[]`        | `Device.userId`        |
+| `wardrobes`      | `Wardrobe[]`      | `Wardrobe.userId`      |
 | `calendarEvents` | `CalendarEvent[]` | `CalendarEvent.userId` |
 
 `password` is stripped from every service response via destructuring (`const { password: _password, ...result }`).
 
 ## `ActivityLog` — `activity_logs`
 
-| Field       | Type       | Attributes / default          |
-| ----------- | ---------- | ----------------------------- |
+| Field       | Type       | Attributes / default            |
+| ----------- | ---------- | ------------------------------- |
 | `id`        | `Int`      | `@id @default(autoincrement())` |
-| `userId`    | `Int`      | —                             |
-| `date`      | `DateTime` | `@default(now())`             |
-| `createdAt` | `DateTime` | `@default(now())`             |
-| `updatedAt` | `DateTime` | `@updatedAt`                  |
+| `userId`    | `Int`      | —                               |
+| `date`      | `DateTime` | `@default(now())`               |
+| `createdAt` | `DateTime` | `@default(now())`               |
+| `updatedAt` | `DateTime` | `@updatedAt`                    |
 
 Constraints: `@@unique([userId, date])`.
 
@@ -110,18 +110,18 @@ There is no device CRUD endpoint; admin user detail reads devices, mobile does n
 
 ## `Wardrobe` — `wardrobes`
 
-| Field          | Type       | Attributes / default            | Allowed values (enforced only by UI/AI prompts) |
-| -------------- | ---------- | ------------------------------- | ----------------------------------------------- |
-| `id`           | `Int`      | `@id @default(autoincrement())` |                                                 |
-| `userId`       | `Int`      | —                               |                                                 |
-| `apparel_name` | `String`   | —                               | free text                                       |
-| `photo`        | `String?`  | nullable                        | local URI / URL / base64 data URI               |
-| `type`         | `String`   | —                               | Tops, Bottoms, Outerwear, Ethnic, Footwear, Accessories |
-| `material`     | `String`   | —                               | Cotton, Wool, Polyester, Denim, Leather, Silk, Linen |
+| Field          | Type       | Attributes / default            | Allowed values (enforced only by UI/AI prompts)            |
+| -------------- | ---------- | ------------------------------- | ---------------------------------------------------------- |
+| `id`           | `Int`      | `@id @default(autoincrement())` |                                                            |
+| `userId`       | `Int`      | —                               |                                                            |
+| `apparel_name` | `String`   | —                               | free text                                                  |
+| `photo`        | `String?`  | nullable                        | local URI / URL / base64 data URI                          |
+| `type`         | `String`   | —                               | Tops, Bottoms, Outerwear, Ethnic, Footwear, Accessories    |
+| `material`     | `String`   | —                               | Cotton, Wool, Polyester, Denim, Leather, Silk, Linen       |
 | `color`        | `String`   | —                               | Black, White, Red, Blue, Green, Yellow, Gray, Brown, Beige |
-| `season`       | `String`   | —                               | Spring, Summer, Autumn, Winter                  |
-| `event`        | `String`   | —                               | Casual, Formal, Party, Ethnic, Sports           |
-| `date_added`   | `DateTime` | `@default(now())`               | Sort key (`desc`) in queries                    |
+| `season`       | `String`   | —                               | Spring, Summer, Autumn, Winter                             |
+| `event`        | `String`   | —                               | Casual, Formal, Party, Ethnic, Sports                      |
+| `date_added`   | `DateTime` | `@default(now())`               | Sort key (`desc`) in queries                               |
 
 Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cascade)`.
 
@@ -129,18 +129,18 @@ Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cas
 
 ## `CalendarEvent` — `calendar_events`
 
-| Field       | Type       | Attributes / default            | Notes                                   |
-| ----------- | ---------- | ------------------------------- | --------------------------------------- |
-| `id`        | `Int`      | `@id @default(autoincrement())` |                                         |
-| `userId`    | `Int`      | —                               |                                         |
-| `title`     | `String`   | —                               |                                         |
+| Field       | Type       | Attributes / default            | Notes                                              |
+| ----------- | ---------- | ------------------------------- | -------------------------------------------------- |
+| `id`        | `Int`      | `@id @default(autoincrement())` |                                                    |
+| `userId`    | `Int`      | —                               |                                                    |
+| `title`     | `String`   | —                               |                                                    |
 | `type`      | `String`   | —                               | Conventionally the same event taxonomy as wardrobe |
-| `time`      | `String?`  | nullable                        | Display string, e.g. `"09:00 - 10:30"`  |
-| `from`      | `String?`  | nullable                        | Start time string                       |
-| `to`        | `String?`  | nullable                        | End time string                         |
-| `dateKey`   | `String`   | —                               | Date bucket, format `YYYY-M-D` (no zero padding) |
-| `createdAt` | `DateTime` | `@default(now())`               |                                         |
-| `updatedAt` | `DateTime` | `@updatedAt`                    |                                         |
+| `time`      | `String?`  | nullable                        | Display string, e.g. `"09:00 - 10:30"`             |
+| `from`      | `String?`  | nullable                        | Start time string                                  |
+| `to`        | `String?`  | nullable                        | End time string                                    |
+| `dateKey`   | `String`   | —                               | Date bucket, format `YYYY-M-D` (no zero padding)   |
+| `createdAt` | `DateTime` | `@default(now())`               |                                                    |
+| `updatedAt` | `DateTime` | `@updatedAt`                    |                                                    |
 
 Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cascade)`.
 
@@ -148,14 +148,14 @@ Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cas
 
 ## Indexes, Constraints, Cascades
 
-| Table            | Unique / index                         | Cascade                         |
-| ---------------- | -------------------------------------- | ------------------------------- |
-| `admins`         | `email` unique                         | —                               |
-| `users`          | `email` unique                         | —                               |
-| `activity_logs`  | `(userId, date)` unique                | — (no FK)                       |
-| `devices`        | none                                   | delete `User` → delete devices  |
-| `wardrobes`      | none                                   | delete `User` → delete items    |
-| `calendar_events`| none                                   | delete `User` → delete events   |
+| Table             | Unique / index          | Cascade                        |
+| ----------------- | ----------------------- | ------------------------------ |
+| `admins`          | `email` unique          | —                              |
+| `users`           | `email` unique          | —                              |
+| `activity_logs`   | `(userId, date)` unique | — (no FK)                      |
+| `devices`         | none                    | delete `User` → delete devices |
+| `wardrobes`       | none                    | delete `User` → delete items   |
+| `calendar_events` | none                    | delete `User` → delete events  |
 
 Because of the cascades, deleting a user from either the mobile settings screen or the admin users page removes that user's wardrobe, events, and devices.
 
@@ -165,7 +165,9 @@ Because of the cascades, deleting a user from either the mobile settings screen 
 // apps/backend/src/prisma/prisma.service.ts
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: connectionString?.includes("localhost") ? false : { rejectUnauthorized: false },
+  ssl: connectionString?.includes("localhost")
+    ? false
+    : { rejectUnauthorized: false },
 });
 super({ adapter: new PrismaPg(pool) });
 ```

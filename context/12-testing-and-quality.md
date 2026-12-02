@@ -1,53 +1,47 @@
 # 12 — Testing & Quality
 
-Honest inventory of what is automated in this repo. There is **no CI, no E2E suite, and no backend/admin tests**. Quality is enforced by types, lint, builds, and manual smoke tests.
+Honest inventory of what is automated in this repo. CI (`.github/workflows/ci.yml`) runs lint, type checks, build, and format checks. There is **no E2E suite and no backend/admin tests**; deeper quality is still enforced by manual smoke tests.
 
 ## Automated Checks by Package
 
-| Package                | Type-check                         | Lint                         | Build                          | Tests                    |
-| ---------------------- | ---------------------------------- | ---------------------------- | ------------------------------ | ------------------------ |
-| `backend`              | `tsc` via `nest build`             | `eslint "{src,apps,libs,test}/**/*.ts" --fix` | `prisma generate && nest build` | none                     |
-| `@wear-next/admin`     | `tsc --noEmit` (`check-types`)     | `eslint .`                   | `next build` (skips lint/types) | none                     |
-| `mobile`               | `tsc --noEmit` (manual)            | `expo lint`                  | none (Metro on demand)         | none                     |
-| `@wear-next/shared`    | `tsc --noEmit` (`type-check`)      | `pnpm eslint`                | `vite build`                   | **Vitest** (`vitest run`)|
-| `@wear-next/ui`        | part of `vite build` (dts plugin)  | `pnpm eslint`                | `vite build`                   | none                     |
-| `@wear-next/ui-native` | none                               | none                         | none                           | none                     |
+| Package                | Type-check                     | Lint                                    | Build                           | Tests                     |
+| ---------------------- | ------------------------------ | --------------------------------------- | ------------------------------- | ------------------------- |
+| `backend`              | `tsc --noEmit` (`check-types`) | `eslint "{src,apps,libs,test}/**/*.ts"` | `prisma generate && nest build` | none                      |
+| `@wear-next/admin`     | `tsc --noEmit` (`check-types`) | `eslint .`                              | `next build` (skips lint/types) | none                      |
+| `mobile`               | `tsc --noEmit` (`check-types`) | `expo lint`                             | none (Metro on demand)          | none                      |
+| `@wear-next/shared`    | `tsc --noEmit` (`check-types`) | `pnpm eslint`                           | `vite build`                    | **Vitest** (`vitest run`) |
+| `@wear-next/ui`        | `tsc --noEmit` (`check-types`) | `pnpm eslint`                           | `vite build`                    | none                      |
+| `@wear-next/ui-native` | `tsc --noEmit` (`check-types`) | none                                    | none                            | none                      |
 
 ## Verification Commands (run before declaring done)
 
 ```bash
 cd /Users/borneel/Development/wear-next
 
-# Backend
-corepack pnpm --filter backend build
+# Everything (what CI runs)
+corepack pnpm lint
+corepack pnpm check-types
+corepack pnpm build
+corepack pnpm format:check
 
-# Admin: build does NOT type-check or lint, so run all three
-corepack pnpm --filter @wear-next/admin check-types
-corepack pnpm --filter @wear-next/admin lint
-corepack pnpm --filter @wear-next/admin build
-
-# Mobile (no type-check script; call tsc directly)
-corepack pnpm --filter mobile exec tsc --noEmit
-
-# Shared
-corepack pnpm --filter @wear-next/shared type-check
+# Shared test suite
 corepack pnpm --filter @wear-next/shared test
-corepack pnpm --filter @wear-next/shared build
-
-# UI library
-corepack pnpm --filter @wear-next/ui build
 ```
 
-### Why admin needs three commands
+`corepack pnpm check-types` covers every workspace, including mobile, `ui`, and `ui-native`. `corepack pnpm build` builds the backend, admin, shared, and ui packages; mobile has no production build script.
+
+### Why admin needs an explicit type-check
 
 `apps/admin/next.config.ts` sets `eslint: { ignoreDuringBuilds: true }` and Next 15 does not fail the build on TypeScript errors in this setup. `next build` can therefore succeed with broken types or lint. Always run `check-types` and `lint` separately.
 
-### Why mobile has no type-check script
+### Mobile, ui, and ui-native type checks
 
-`apps/mobile/package.json` defines only `start/dev/android/ios/web/lint`. Use:
+All three now expose a `check-types` script and participate in the root Turbo task:
 
 ```bash
-corepack pnpm --filter mobile exec tsc --noEmit
+corepack pnpm --filter mobile check-types
+corepack pnpm --filter @wear-next/ui check-types
+corepack pnpm --filter @wear-next/ui-native check-types
 ```
 
 The mobile tsconfig extends Expo's base and includes the `@/*` alias plus both workspace packages.
@@ -56,34 +50,34 @@ The mobile tsconfig extends Expo's base and includes the `@/*` alias plus both w
 
 `packages/shared/tests/`:
 
-| File            | Covers                                                                 |
-| --------------- | ---------------------------------------------------------------------- |
-| `auth.spec.ts`  | `loginSchema` / `registerSchema` — email format, password length, required names, optional phone |
-| `sample.spec.ts`| Placeholder (`1 + 1 === 2`)                                            |
+| File             | Covers                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `auth.spec.ts`   | `loginSchema` / `registerSchema` — email format, password length, required names, optional phone |
+| `sample.spec.ts` | Placeholder (`1 + 1 === 2`)                                                                      |
 
 - Runner: **Vitest**, config `vitest.config.ts` (`environment: "node"`, `globals: true`, `include: ["tests/**/*.spec.ts"]`).
 - These tests cover the auth schemas the mobile app actually uses; they do not test app behavior.
 
 ## Lint Configuration
 
-| Package     | Config file                         | Notes                                                        |
-| ----------- | ----------------------------------- | ------------------------------------------------------------ |
-| backend     | `apps/backend/eslint.config.js`     | `@eslint/js` + `typescript-eslint` recommended; `--fix` in the script |
-| admin       | `apps/admin/eslint.config.mjs`      | `eslint-config-next` core-web-vitals + TypeScript             |
-| mobile      | `apps/mobile/eslint.config.js`      | `eslint-config-expo`                                          |
-| shared / ui | `eslint.config.*` in each package   | base config; `pnpm eslint`                                    |
+| Package     | Config file                       | Notes                                                                 |
+| ----------- | --------------------------------- | --------------------------------------------------------------------- |
+| backend     | `apps/backend/eslint.config.js`   | `@eslint/js` + `typescript-eslint` recommended; `--fix` in the script |
+| admin       | `apps/admin/eslint.config.mjs`    | `eslint-config-next` core-web-vitals + TypeScript                     |
+| mobile      | `apps/mobile/eslint.config.js`    | `eslint-config-expo`                                                  |
+| shared / ui | `eslint.config.*` in each package | base config; `pnpm eslint`                                            |
 
 `turbo lint` runs every package's `lint` script (`backend`, `admin`, `mobile`, `shared`, `ui`). `ui-native` has no lint script.
 
 ## Build Outputs
 
-| Target        | Output                  | Gitignored |
-| ------------- | ----------------------- | ---------- |
-| backend       | `apps/backend/dist/`    | yes        |
-| admin         | `apps/admin/.next/`     | yes        |
-| shared        | `packages/shared/dist/` | yes        |
-| ui            | `packages/ui/dist/`     | yes        |
-| mobile        | none (Metro cache)      | `.expo/`   |
+| Target  | Output                  | Gitignored |
+| ------- | ----------------------- | ---------- |
+| backend | `apps/backend/dist/`    | yes        |
+| admin   | `apps/admin/.next/`     | yes        |
+| shared  | `packages/shared/dist/` | yes        |
+| ui      | `packages/ui/dist/`     | yes        |
+| mobile  | none (Metro cache)      | `.expo/`   |
 
 Turbo `build` depends on `^build` and caches `.next/**` and `dist/**`.
 
@@ -144,31 +138,29 @@ Remember the throttles: 10/min global, 5/min on `/admin/auth/*`, 30/min on `/adm
 
 ## Known Gaps
 
-| Gap                                            | Impact                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| No backend unit/integration tests              | Guards, ownership scoping, and stats rely on manual testing    |
-| No admin tests                                 | Auth gate, pagination, role gating unverified automatically    |
-| No mobile tests                                | Dashboard state machine is untested                            |
-| No E2E/Playwright                              | No cross-app regression safety                                 |
-| No CI                                          | Checks are only as good as the developer running them          |
-| No `check-types` for mobile/ui-native          | Type errors can slip in until an editor/build catches them     |
-| Admin build ignores lint/types                 | `next build` alone is not a quality gate                       |
-| No database migration tests                    | `db push` can silently change/destroy data                     |
+| Gap                               | Impact                                                      |
+| --------------------------------- | ----------------------------------------------------------- |
+| No backend unit/integration tests | Guards, ownership scoping, and stats rely on manual testing |
+| No admin tests                    | Auth gate, pagination, role gating unverified automatically |
+| No mobile tests                   | Dashboard state machine is untested                         |
+| No E2E/Playwright                 | No cross-app regression safety                              |
+| Admin build ignores lint/types    | `next build` alone is not a quality gate                    |
+| No database migration tests       | `db push` can silently change/destroy data                  |
 
 ## Adding Tests (recommended directions)
 
-| Layer    | Suggested setup                                                              |
-| -------- | ---------------------------------------------------------------------------- |
-| Backend  | Jest or Vitest + `@nestjs/testing`; test guards with mocked `PrismaService`  |
-| Admin    | Vitest + Testing Library for `lib/format.ts` and page logic                  |
-| Mobile   | Jest + `jest-expo` + React Native Testing Library for tab components         |
-| Shared   | Extend Vitest to `src/auth/auth.ts` first (highest value, no app deps)       |
+| Layer   | Suggested setup                                                             |
+| ------- | --------------------------------------------------------------------------- |
+| Backend | Jest or Vitest + `@nestjs/testing`; test guards with mocked `PrismaService` |
+| Admin   | Vitest + Testing Library for `lib/format.ts` and page logic                 |
+| Mobile  | Jest + `jest-expo` + React Native Testing Library for tab components        |
+| Shared  | Extend Vitest to `src/auth/auth.ts` first (highest value, no app deps)      |
 
 If you add a suite, wire a root/Turbo `test` task and update [02](./02-architecture-and-monorepo-structure.md) and this file.
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; every workspace `package.json`, `apps/admin/next.config.ts`, `apps/backend/eslint.config.js`, `apps/mobile/eslint.config.js`, `packages/shared/{vitest.config.ts,tests/*}`, `turbo.json`, absence of `.github/` and test dirs elsewhere).
+Last verified against: 2026-12-02 (working tree on `main`; root `package.json`, `turbo.json`, `.github/workflows/ci.yml`, every workspace `package.json`, `apps/admin/next.config.ts`, `apps/backend/eslint.config.js`, `apps/mobile/eslint.config.js`, `packages/shared/{vitest.config.ts,tests/*}`; no E2E or backend/admin test dirs).
 
 Update trigger:
 

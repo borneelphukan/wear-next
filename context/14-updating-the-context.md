@@ -18,42 +18,42 @@ These documents are part of the codebase. A change that alters behavior, structu
 
 ## Change → Doc Map
 
-| What changed                                             | Update                                                                 |
-| -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| App/package added, removed, renamed, or moved            | [README](./README.md), [01](./01-project-overview.md), [02](./02-architecture-and-monorepo-structure.md) |
-| New port, script, env var, or package manager            | [01](./01-project-overview.md), [11](./11-development-workflows.md)     |
-| Prisma model/field/enum/relation/index/cascade           | [03](./03-database-schema.md) (+ [04](./04-backend-api.md) if endpoints affected) |
-| Controller route, guard, throttle, response shape        | [04](./04-backend-api.md)                                               |
-| Admin route, page, component, auth/session behavior      | [05](./05-admin-web-app.md)                                             |
-| Mobile screen/tab, storage key, API call, weather/AI flow| [06](./06-mobile-app.md)                                                |
-| Shared schema/export, UI component added/removed         | [07](./07-shared-packages.md) (+ [10](./10-ui-design-system.md) for visuals) |
-| Token, guard, role, password, storage, or security issue | [08](./08-auth-and-security.md)                                         |
-| AI model, prompt, endpoint, fallback, taxonomy           | [09](./09-ai-stylist.md)                                                 |
-| Design token, CSS variable, component variant            | [10](./10-ui-design-system.md)                                          |
-| Test suite, lint/build behavior, verification steps      | [12](./12-testing-and-quality.md)                                       |
-| New reusable end-to-end pattern                          | [13](./13-feature-extension-guide.md)                                   |
-| Doc added/renamed/removed                                | [README](./README.md) index table                                       |
+| What changed                                              | Update                                                                                                   |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| App/package added, removed, renamed, or moved             | [README](./README.md), [01](./01-project-overview.md), [02](./02-architecture-and-monorepo-structure.md) |
+| New port, script, env var, or package manager             | [01](./01-project-overview.md), [11](./11-development-workflows.md)                                      |
+| Prisma model/field/enum/relation/index/cascade            | [03](./03-database-schema.md) (+ [04](./04-backend-api.md) if endpoints affected)                        |
+| Controller route, guard, throttle, response shape         | [04](./04-backend-api.md)                                                                                |
+| Admin route, page, component, auth/session behavior       | [05](./05-admin-web-app.md)                                                                              |
+| Mobile screen/tab, storage key, API call, weather/AI flow | [06](./06-mobile-app.md)                                                                                 |
+| Shared schema/export, UI component added/removed          | [07](./07-shared-packages.md) (+ [10](./10-ui-design-system.md) for visuals)                             |
+| Token, guard, role, password, storage, or security issue  | [08](./08-auth-and-security.md)                                                                          |
+| AI model, prompt, endpoint, fallback, taxonomy            | [09](./09-ai-stylist.md)                                                                                 |
+| Design token, CSS variable, component variant             | [10](./10-ui-design-system.md)                                                                           |
+| Test suite, lint/build behavior, verification steps       | [12](./12-testing-and-quality.md)                                                                        |
+| New reusable end-to-end pattern                           | [13](./13-feature-extension-guide.md)                                                                    |
+| Doc added/renamed/removed                                 | [README](./README.md) index table                                                                        |
 
 ## Per-File “Last Verified” Inventory
 
 Use this as the checklist for what each file covers; when you touch an area, re-read the relevant source files before editing the doc.
 
-| Doc   | Primary sources to re-inspect                                                                 |
-| ----- | --------------------------------------------------------------------------------------------- |
-| 01    | `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.env` keys, `apps/*/package.json`, `apps/backend/src/main.ts`, `apps/backend/prisma/seed.ts` |
-| 02    | `pnpm-workspace.yaml`, `turbo.json`, all `tsconfig.json`, `next.config.ts`, `metro.config.js`, directory tree, `app.module.ts` |
-| 03    | `apps/backend/prisma/schema.prisma`, `seed.ts`, `prisma.config.ts`, `src/prisma/prisma.service.ts`, admin service role rules |
-| 04    | `apps/backend/src/main.ts`, `app.module.ts`, every controller/service, `auth/auth.guard.ts`, `admin/admin.guard.ts` |
-| 05    | `apps/admin/src/**`, `apps/admin/{next.config.ts,tsconfig.json,package.json}`, relevant `packages/ui` components |
-| 06    | `apps/mobile/app/**`, `api/axiosInstance.ts`, `components/**`, `{app.json,metro.config.js,babel.config.js,tailwind.config.js,global.css}` |
-| 07    | Every `packages/*/package.json`, `packages/*/{src,lib}/index.ts`, shared tests, consumer `tsconfig`/metro/tailwind configs |
-| 08    | `src/{auth,users,admin}/**`, `main.ts`, `app.module.ts`, admin `lib/auth.tsx`, mobile `axiosInstance.ts` + `login.tsx` |
-| 09    | `src/ai/**`, mobile `components/tabs/AI.tsx`, `app/dashboard.tsx`, `apps/backend/.env` key presence |
-| 10    | `packages/ui/lib/{main.css,utils.ts,components/*}`, `packages/ui-native/src/**`, mobile tailwind/babel/metro configs, admin `globals.css` |
-| 11    | Root + workspace `package.json`, `pnpm-workspace.yaml`, `.npmrc`, `.env` keys, `turbo.json`, `.gitignore`, `prisma.config.ts` |
-| 12    | Workspace `package.json`s, lint configs, `next.config.ts`, `packages/shared/{vitest.config.ts,tests/*}`, absence of CI/test dirs |
-| 13    | Existing patterns in backend modules, admin pages, mobile tabs, package barrels |
-| 14    | This file is meta; update when the doc set or process changes                                 |
+| Doc | Primary sources to re-inspect                                                                                                                      |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01  | `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.env` keys, `apps/*/package.json`, `apps/backend/src/main.ts`, `apps/backend/prisma/seed.ts` |
+| 02  | `pnpm-workspace.yaml`, `turbo.json`, all `tsconfig.json`, `next.config.ts`, `metro.config.js`, directory tree, `app.module.ts`                     |
+| 03  | `apps/backend/prisma/schema.prisma`, `seed.ts`, `prisma.config.ts`, `src/prisma/prisma.service.ts`, admin service role rules                       |
+| 04  | `apps/backend/src/main.ts`, `app.module.ts`, every controller/service, `auth/auth.guard.ts`, `admin/admin.guard.ts`                                |
+| 05  | `apps/admin/src/**`, `apps/admin/{next.config.ts,tsconfig.json,package.json}`, relevant `packages/ui` components                                   |
+| 06  | `apps/mobile/app/**`, `api/axiosInstance.ts`, `components/**`, `{app.json,metro.config.js,babel.config.js,tailwind.config.js,global.css}`          |
+| 07  | Every `packages/*/package.json`, `packages/*/{src,lib}/index.ts`, shared tests, consumer `tsconfig`/metro/tailwind configs                         |
+| 08  | `src/{auth,users,admin}/**`, `main.ts`, `app.module.ts`, admin `lib/auth.tsx`, mobile `axiosInstance.ts` + `login.tsx`                             |
+| 09  | `src/ai/**`, mobile `components/tabs/AI.tsx`, `app/dashboard.tsx`, `apps/backend/.env` key presence                                                |
+| 10  | `packages/ui/lib/{main.css,utils.ts,components/*}`, `packages/ui-native/src/**`, mobile tailwind/babel/metro configs, admin `globals.css`          |
+| 11  | Root + workspace `package.json`, `pnpm-workspace.yaml`, `.npmrc`, `.env` keys, `turbo.json`, `.gitignore`, `prisma.config.ts`                      |
+| 12  | Workspace `package.json`s, lint configs, `next.config.ts`, `packages/shared/{vitest.config.ts,tests/*}`, absence of CI/test dirs                   |
+| 13  | Existing patterns in backend modules, admin pages, mobile tabs, package barrels                                                                    |
+| 14  | This file is meta; update when the doc set or process changes                                                                                      |
 
 ## Process
 
@@ -107,14 +107,14 @@ Then diff the output against [02](./02-architecture-and-monorepo-structure.md), 
 
 ## Anti-Patterns
 
-| Don’t                                              | Do                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------- |
-| Paste entire source files                          | Summarize the contract and point to the path                    |
-| Describe the Angular admin as current              | It was deleted; only the Next.js admin exists                   |
-| Claim backend Zod validation exists                | It does not; say so                                             |
-| List `Tooltip`/`Separator` as `@wear-next/ui` exports | They are absent; add the file first                          |
-| Say shared is wired into backend/admin             | They declare it but do not import it                            |
-| Update only the README index                       | Update the owning numbered doc + footer                         |
+| Don’t                                                 | Do                                            |
+| ----------------------------------------------------- | --------------------------------------------- |
+| Paste entire source files                             | Summarize the contract and point to the path  |
+| Describe the Angular admin as current                 | It was deleted; only the Next.js admin exists |
+| Claim backend Zod validation exists                   | It does not; say so                           |
+| List `Tooltip`/`Separator` as `@wear-next/ui` exports | They are absent; add the file first           |
+| Say shared is wired into backend/admin                | They declare it but do not import it          |
+| Update only the README index                          | Update the owning numbered doc + footer       |
 
 ---
 

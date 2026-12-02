@@ -4,12 +4,12 @@ Location: `apps/mobile` · npm name: `mobile` · Stack: **Expo 54, expo-router 6
 
 ## Run & Platform
 
-| Command                          | Effect                              |
-| -------------------------------- | ----------------------------------- |
+| Command                             | Effect                               |
+| ----------------------------------- | ------------------------------------ |
 | `corepack pnpm --filter mobile dev` | `expo start --clear` (Metro on 8081) |
-| `… start`                        | `expo start`                        |
-| `… android` / `ios` / `web`      | `expo start --android/--ios/--web`  |
-| `… lint`                         | `expo lint`                         |
+| `… start`                           | `expo start`                         |
+| `… android` / `ios` / `web`         | `expo start --android/--ios/--web`   |
+| `… lint`                            | `expo lint`                          |
 
 Expo config (`app.json`): name `WearNext`, slug `wear-next`, scheme `wearnextmobile`, new architecture enabled, typed routes + React Compiler experiments, static web output.
 
@@ -53,17 +53,23 @@ apps/mobile/
 
 Three local steps (`authStep`): `welcome`, `login`, `register`.
 
-| Step      | UI                                                                                   |
-| --------- | ------------------------------------------------------------------------------------ |
-| `welcome` | Logo, tagline, “Continue with Google” (no handler), email CTA, sign-up link, “Forgot Password?” (no handler), terms |
-| `login`   | Email + password, blue **Sign In** button                                             |
-| `register`| First name, last name, phone (optional), email, password, **Sign Up** button          |
+| Step       | UI                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `welcome`  | Logo, tagline, “Continue with Google” (no handler), email CTA, sign-up link, “Forgot Password?” (no handler), terms |
+| `login`    | Email + password, blue **Sign In** button                                                                           |
+| `register` | First name, last name, phone (optional), email, password, **Sign Up** button                                        |
 
 Validation uses `@wear-next/shared`:
 
 ```ts
 const result = loginSchema.safeParse({ email, password });
-const result = registerSchema.safeParse({ firstName, lastName, email, password, phone: phone || undefined });
+const result = registerSchema.safeParse({
+  firstName,
+  lastName,
+  email,
+  password,
+  phone: phone || undefined,
+});
 ```
 
 Failures are shown with `Alert.alert('Validation Error', …)`.
@@ -87,16 +93,16 @@ and `router.replace({ pathname: "/dashboard", params: { id, firstName, email } }
 
 ### State owned here
 
-| State group        | Variables                                                                 |
-| ------------------ | ------------------------------------------------------------------------- |
-| Identity/profile   | `userId`, `email`, `userFirstName`, `userLastName`, `userPhone`           |
-| Preferences        | `useCelsius`, `darkMode`                                                  |
-| Tabs               | `activeTab: 'home' \| 'wardrobe' \| 'calendar' \| 'ai' \| 'settings'`      |
-| Wardrobe cache     | `wardrobeItems`, `refreshTrigger`, `searchQuery`, `ethnicOnly`, `selectedFilter` |
-| Calendar           | `userEvents`, `selectedCalendarDay`, `currentCalendarDate`, `editingEvent`, `selectedEvent` |
-| Weather / AI blurb | `temperature`, `weatherCode`, `cityName`, `weatherLoading`, `aiStatement` |
+| State group        | Variables                                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Identity/profile   | `userId`, `email`, `userFirstName`, `userLastName`, `userPhone`                                                   |
+| Preferences        | `useCelsius`, `darkMode`                                                                                          |
+| Tabs               | `activeTab: 'home' \| 'wardrobe' \| 'calendar' \| 'ai' \| 'settings'`                                             |
+| Wardrobe cache     | `wardrobeItems`, `refreshTrigger`, `searchQuery`, `ethnicOnly`, `selectedFilter`                                  |
+| Calendar           | `userEvents`, `selectedCalendarDay`, `currentCalendarDate`, `editingEvent`, `selectedEvent`                       |
+| Weather / AI blurb | `temperature`, `weatherCode`, `cityName`, `weatherLoading`, `aiStatement`                                         |
 | Drawers/modals     | `isAddDrawerVisible`, `isEditProfileDrawerVisible`, `isAddEventDrawerVisible`, `isProcessingImage`, `sidebarOpen` |
-| AI                 | `aiQuery`                                                                 |
+| AI                 | `aiQuery`                                                                                                         |
 
 It animates a custom left sidebar (`Animated` + `sidebarAnim`), computes the calendar grid and `dateKey` values, derives the “active outfit” from wardrobe photos, and injects inline theme colors (`themeBg`, `themeSurface`, `themeText`, `themeBorder`) on top of NativeWind classes.
 
@@ -129,16 +135,16 @@ If permission is denied, weather is skipped (no coordinates) and the app still r
 
 ### Add / edit flows
 
-| Flow            | Trigger                                      | API                                          |
-| --------------- | -------------------------------------------- | -------------------------------------------- |
-| Add garment     | “+” FAB on Wardrobe tab → picker → drawer     | `POST /wardrobe`                             |
-| Auto-tag photo  | Camera/library selection                     | `POST /ai/analyze-apparel` with base64 image |
-| Add/update event| Calendar “add” or tap existing event          | `POST /calendar-events` or `PUT /calendar-events/:id` |
-| Delete event    | Drawer delete                                | `DELETE /calendar-events/:id`                |
-| Update profile  | Settings → Edit Profile                      | `POST /users/:id/profile`                    |
-| Preferences     | Settings switches                            | `POST /users/:id/preferences`                |
-| Delete account  | Settings → password-confirmed modal          | `DELETE /users/:id` with `{ password }`      |
-| Logout          | Sidebar “Sign Out”                           | clear `userSession`, `router.replace('/login')` |
+| Flow             | Trigger                                   | API                                                   |
+| ---------------- | ----------------------------------------- | ----------------------------------------------------- |
+| Add garment      | “+” FAB on Wardrobe tab → picker → drawer | `POST /wardrobe`                                      |
+| Auto-tag photo   | Camera/library selection                  | `POST /ai/analyze-apparel` with base64 image          |
+| Add/update event | Calendar “add” or tap existing event      | `POST /calendar-events` or `PUT /calendar-events/:id` |
+| Delete event     | Drawer delete                             | `DELETE /calendar-events/:id`                         |
+| Update profile   | Settings → Edit Profile                   | `POST /users/:id/profile`                             |
+| Preferences      | Settings switches                         | `POST /users/:id/preferences`                         |
+| Delete account   | Settings → password-confirmed modal       | `DELETE /users/:id` with `{ password }`               |
+| Logout           | Sidebar “Sign Out”                        | clear `userSession`, `router.replace('/login')`       |
 
 Image handling: `expo-image-picker` (camera/library), `expo-file-system.readAsStringAsync(uri, { encoding: 'base64' })`, then the analyzer. On success, the returned fields prefill the add drawer; on failure, the photo is kept and the drawer opens for manual entry.
 
@@ -193,22 +199,24 @@ Image handling: `expo-image-picker` (camera/library), `expo-file-system.readAsSt
 
 A reusable animated slide-up form. Field types:
 
-| Type       | Widget                                                         |
-| ---------- | -------------------------------------------------------------- |
-| `text`     | `TextInput`                                                    |
-| `email`    | `TextInput` keyboard email                                     |
-| `phone`    | `TextInput` phone pad                                          |
-| `dropdown` | Selectable option list                                         |
-| `image`    | Image picker button + preview                                  |
-| `time`     | Time picker (`@react-native-community/datetimepicker`)         |
+| Type       | Widget                                                 |
+| ---------- | ------------------------------------------------------ |
+| `text`     | `TextInput`                                            |
+| `email`    | `TextInput` keyboard email                             |
+| `phone`    | `TextInput` phone pad                                  |
+| `dropdown` | Selectable option list                                 |
+| `image`    | Image picker button + preview                          |
+| `time`     | Time picker (`@react-native-community/datetimepicker`) |
 
 Supports `initialValues`, `halfWidth`, `required`, `icon`, `onSubmit(values)`, optional `onDelete`, `headerSubmit`, and a submit label. Used for add garment, edit profile, add/edit event.
 
 ## Networking (`api/axiosInstance.ts`)
 
 ```ts
-const hostUri = Constants.expoConfig?.hostUri;   // e.g. "192.168.0.164:8081"
-baseURL = hostUri ? `http://${hostUri.split(':')[0]}:4000` : 'http://localhost:4000';
+const hostUri = Constants.expoConfig?.hostUri; // e.g. "192.168.0.164:8081"
+baseURL = hostUri
+  ? `http://${hostUri.split(":")[0]}:4000`
+  : "http://localhost:4000";
 timeout = 10000;
 ```
 
@@ -221,11 +229,11 @@ Response interceptor logs 401 (“Unauthorized…”) and 429 (“Rate limit exc
 
 ## Local Storage Keys
 
-| Key                    | Owner                                   | Contents                                             |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------- |
-| `userSession`          | login + dashboard                       | `{ id, firstName, lastName?, email, token }`         |
-| `dashboard_data_cache` | dashboard                               | `{ hourKey, temp, code, city, statement }`           |
-| `ai_chat_history`      | AI tab                                  | array of `{ role, content, recommendedItems? }`      |
+| Key                    | Owner             | Contents                                        |
+| ---------------------- | ----------------- | ----------------------------------------------- |
+| `userSession`          | login + dashboard | `{ id, firstName, lastName?, email, token }`    |
+| `dashboard_data_cache` | dashboard         | `{ hourKey, temp, code, city, statement }`      |
+| `ai_chat_history`      | AI tab            | array of `{ role, content, recommendedItems? }` |
 
 There is no global state library (no Redux/Zustand/React Query). All shared mobile state lives in `dashboard.tsx` and is passed down as props.
 

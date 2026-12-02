@@ -2,21 +2,21 @@
 
 AI lives entirely in the backend (`apps/backend/src/ai/`) and is called by the mobile app. The admin never uses AI.
 
-| Item            | Value                                                                 |
-| --------------- | --------------------------------------------------------------------- |
-| SDK             | `openai` (Node)                                                       |
-| Model           | `gpt-4o-mini` for both chat and vision                                |
-| API key         | `OPENAI_API_KEY` via `ConfigService` (`apps/backend/.env`)            |
-| Auth            | Both routes are behind `AuthGuard`                                    |
-| Rate limit      | Global 10 req/min (no AI-specific override)                           |
-| Server history  | None — the client sends `conversationHistory`                         |
+| Item           | Value                                                      |
+| -------------- | ---------------------------------------------------------- |
+| SDK            | `openai` (Node)                                            |
+| Model          | `gpt-4o-mini` for both chat and vision                     |
+| API key        | `OPENAI_API_KEY` via `ConfigService` (`apps/backend/.env`) |
+| Auth           | Both routes are behind `AuthGuard`                         |
+| Rate limit     | Global 10 req/min (no AI-specific override)                |
+| Server history | None — the client sends `conversationHistory`              |
 
 ## Routes
 
-| Method | Path                   | Body                                                        | Response |
-| ------ | ---------------------- | ----------------------------------------------------------- | -------- |
-| POST   | `/ai/chat`             | `{ message, conversationHistory?, weatherData? }`            | `{ reply, recommendedItems, model, usage }` |
-| POST   | `/ai/analyze-apparel`  | `{ image }` — raw base64 (no `data:` prefix)                 | `{ apparel_name, type, material, color, season, event }` |
+| Method | Path                  | Body                                              | Response                                                 |
+| ------ | --------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| POST   | `/ai/chat`            | `{ message, conversationHistory?, weatherData? }` | `{ reply, recommendedItems, model, usage }`              |
+| POST   | `/ai/analyze-apparel` | `{ image }` — raw base64 (no `data:` prefix)      | `{ apparel_name, type, material, color, season, event }` |
 
 ## Chat — `AiService.chat()`
 
@@ -69,7 +69,7 @@ openai.chat.completions.create({
   model: "gpt-4o-mini",
   messages: [
     { role: "system", content: systemPrompt },
-    ...conversationHistory.map(m => ({ role: m.role, content: m.content })),
+    ...conversationHistory.map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: message },
   ],
   response_format: { type: "json_object" },
@@ -154,7 +154,11 @@ On any error, returns a neutral fallback (`Classic Tee / Tops / Cotton / White /
   ```json
   {
     "message": "Provide exactly one ultra-short, very witty style recommendation based on today's weather. No labels or greetings.",
-    "weatherData": { "temperature": 24, "condition": "Clear Sky", "cityName": "Pune" }
+    "weatherData": {
+      "temperature": 24,
+      "condition": "Clear Sky",
+      "cityName": "Pune"
+    }
   }
   ```
 - Takes `reply`, strips quotes, stores it as `aiStatement` and caches it in `dashboard_data_cache`.
@@ -169,14 +173,14 @@ On any error, returns a neutral fallback (`Classic Tee / Tops / Cotton / White /
 
 ## Operational Notes
 
-| Concern              | Behavior                                                                 |
-| -------------------- | ------------------------------------------------------------------------ |
-| Missing API key      | Vision falls back to a simulation; **chat does not** — the OpenAI client is constructed with `undefined` and chat will error at call time. |
-| Cost control         | No quotas/caching server-side; every chat call hits OpenAI.               |
-| Prompt injection     | User message is inserted directly; there is no sanitization.              |
-| Image size           | Base64 is sent in JSON under the 50 MB body limit; mobile compresses via picker `quality: 0.8`. |
-| Persistence          | No chat logs in the database.                                             |
-| Streaming            | Not used — responses are returned whole.                                  |
+| Concern          | Behavior                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Missing API key  | Vision falls back to a simulation; **chat does not** — the OpenAI client is constructed with `undefined` and chat will error at call time. |
+| Cost control     | No quotas/caching server-side; every chat call hits OpenAI.                                                                                |
+| Prompt injection | User message is inserted directly; there is no sanitization.                                                                               |
+| Image size       | Base64 is sent in JSON under the 50 MB body limit; mobile compresses via picker `quality: 0.8`.                                            |
+| Persistence      | No chat logs in the database.                                                                                                              |
+| Streaming        | Not used — responses are returned whole.                                                                                                   |
 
 ## Changing AI Behavior
 

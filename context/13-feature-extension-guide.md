@@ -4,19 +4,19 @@ End-to-end recipes for the changes you are most likely to make. Follow the layer
 
 ## Conventions to Copy
 
-| Concern            | Convention                                                                 |
-| ------------------ | -------------------------------------------------------------------------- |
-| Backend module     | `<resource>/<resource>.module.ts` + `.controller.ts` + `.service.ts`        |
-| Ownership          | User resources scope every query with `req.user.sub`                        |
-| Admin access       | Add handlers to `AdminController` (already `AuthGuard` + `AdminGuard` + 30/min) |
-| Errors             | Throw Nest exceptions (`NotFoundException`, `ConflictException`, `ForbiddenException`) |
-| Passwords          | Strip via `{ password: _password, ...rest }`                                |
-| Admin API client   | Add a typed function in `apps/admin/src/lib/api.ts`                         |
-| Admin types        | Add interfaces in `apps/admin/src/lib/types.ts`                             |
-| Admin page         | `src/app/(dashboard)/<route>/page.tsx`, `"use client"`, use `AppShell` layout |
-| Mobile API         | Use `api/axiosInstance` (token + email headers are automatic)              |
-| Mobile state       | Add to `dashboard.tsx` only if shared across tabs; prefer local state       |
-| Docs               | Update the relevant numbered file + [14](./14-updating-the-context.md)      |
+| Concern          | Convention                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| Backend module   | `<resource>/<resource>.module.ts` + `.controller.ts` + `.service.ts`                   |
+| Ownership        | User resources scope every query with `req.user.sub`                                   |
+| Admin access     | Add handlers to `AdminController` (already `AuthGuard` + `AdminGuard` + 30/min)        |
+| Errors           | Throw Nest exceptions (`NotFoundException`, `ConflictException`, `ForbiddenException`) |
+| Passwords        | Strip via `{ password: _password, ...rest }`                                           |
+| Admin API client | Add a typed function in `apps/admin/src/lib/api.ts`                                    |
+| Admin types      | Add interfaces in `apps/admin/src/lib/types.ts`                                        |
+| Admin page       | `src/app/(dashboard)/<route>/page.tsx`, `"use client"`, use `AppShell` layout          |
+| Mobile API       | Use `api/axiosInstance` (token + email headers are automatic)                          |
+| Mobile state     | Add to `dashboard.tsx` only if shared across tabs; prefer local state                  |
+| Docs             | Update the relevant numbered file + [14](./14-updating-the-context.md)                 |
 
 ---
 
@@ -56,7 +56,10 @@ export class OutfitsService {
   constructor(private prisma: PrismaService) {}
 
   findAll(userId: number) {
-    return this.prisma.outfit.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.outfit.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+    });
   }
 
   create(userId: number, data: { name: string }) {
@@ -65,7 +68,7 @@ export class OutfitsService {
 
   async remove(userId: number, id: number) {
     const found = await this.prisma.outfit.findFirst({ where: { id, userId } });
-    if (!found) throw new NotFoundException('Outfit not found');
+    if (!found) throw new NotFoundException("Outfit not found");
     return this.prisma.outfit.delete({ where: { id } });
   }
 }
@@ -74,21 +77,23 @@ export class OutfitsService {
 `outfits.controller.ts`:
 
 ```ts
-@Controller('outfits')
+@Controller("outfits")
 @UseGuards(AuthGuard)
 export class OutfitsController {
   constructor(private readonly outfits: OutfitsService) {}
 
   @Get()
-  findAll(@Req() req: any) { return this.outfits.findAll(req.user.sub); }
+  findAll(@Req() req: any) {
+    return this.outfits.findAll(req.user.sub);
+  }
 
   @Post()
   create(@Req() req: any, @Body() body: { name: string }) {
     return this.outfits.create(req.user.sub, body);
   }
 
-  @Delete(':id')
-  remove(@Req() req: any, @Param('id') id: string) {
+  @Delete(":id")
+  remove(@Req() req: any, @Param("id") id: string) {
     return this.outfits.remove(req.user.sub, Number(id));
   }
 }
@@ -162,7 +167,9 @@ export default function OutfitsPage() {
 2. **Tab type** — extend `activeTab` union in `app/dashboard.tsx`:
 
 ```ts
-const [activeTab, setActiveTab] = useState<'home' | 'wardrobe' | 'calendar' | 'ai' | 'settings' | 'outfits'>('home');
+const [activeTab, setActiveTab] = useState<
+  "home" | "wardrobe" | "calendar" | "ai" | "settings" | "outfits"
+>("home");
 ```
 
 3. **Render** — import the component and add it to the active-tab switch in `dashboard.tsx`, passing the props it needs.
@@ -217,13 +224,13 @@ Do not add web components to `packages/ui-native`.
 
 ## Recipe 7 — Change the AI Stylist
 
-| Change                     | Files                                                                 |
-| -------------------------- | --------------------------------------------------------------------- |
-| Prompt / tone / model      | `apps/backend/src/ai/ai.service.ts`                                   |
-| Chat JSON contract         | `ai.service.ts` **and** `apps/mobile/components/tabs/AI.tsx` (reads `reply`, `recommendedItems`) |
-| Weather blurb              | `ai.service.ts` **and** `apps/mobile/app/dashboard.tsx` (reads `reply`) |
-| Vision taxonomy            | `ai.service.ts` prompt **and** `dashboard.tsx` dropdown option lists   |
-| New AI endpoint            | `ai.controller.ts`, `ai.module.ts`, `apps/admin/src/lib/api.ts` or mobile axios call |
+| Change                | Files                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| Prompt / tone / model | `apps/backend/src/ai/ai.service.ts`                                                              |
+| Chat JSON contract    | `ai.service.ts` **and** `apps/mobile/components/tabs/AI.tsx` (reads `reply`, `recommendedItems`) |
+| Weather blurb         | `ai.service.ts` **and** `apps/mobile/app/dashboard.tsx` (reads `reply`)                          |
+| Vision taxonomy       | `ai.service.ts` prompt **and** `dashboard.tsx` dropdown option lists                             |
+| New AI endpoint       | `ai.controller.ts`, `ai.module.ts`, `apps/admin/src/lib/api.ts` or mobile axios call             |
 
 Keep the response shape stable (`{ reply, recommendedItems }`) or update every consumer in the same change. See [09](./09-ai-stylist.md).
 

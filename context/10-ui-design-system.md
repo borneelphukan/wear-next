@@ -2,10 +2,10 @@
 
 There are two UI systems, one per client platform:
 
-| System               | Package                | Platform      | Styling baseline                     |
-| -------------------- | ---------------------- | ------------- | ------------------------------------ |
-| Web design system    | `@wear-next/ui`        | Admin (web)   | Radix UI + Tailwind CSS 4 + CVA      |
-| Native design system | `@wear-next/ui-native` | Mobile (RN)   | React Native + NativeWind 4 (Tailwind 3 syntax) |
+| System               | Package                | Platform    | Styling baseline                                |
+| -------------------- | ---------------------- | ----------- | ----------------------------------------------- |
+| Web design system    | `@wear-next/ui`        | Admin (web) | Radix UI + Tailwind CSS 4 + CVA                 |
+| Native design system | `@wear-next/ui-native` | Mobile (RN) | React Native + NativeWind 4 (Tailwind 3 syntax) |
 
 They intentionally do not share components. Share **tokens/values mentally**, not code.
 
@@ -31,21 +31,21 @@ They intentionally do not share components. Share **tokens/values mentally**, no
 
 ### Semantic CSS variables (`:root` / `.dark`)
 
-| Variable             | Light                     | Dark                      | Role                         |
-| -------------------- | ------------------------- | ------------------------- | ---------------------------- |
-| `--background`       | `#f7f9fb`                 | `#0c141d`                 | Page background              |
-| `--foreground`       | `#15202b`                 | `#e8edf3`                 | Body text                    |
-| `--surface`          | `#ffffff`                 | `#151f29`                 | Cards / panels               |
-| `--surface-raised`   | `rgba(255,255,255,.92)`   | `rgba(23,34,45,.94)`      | Elevated surfaces            |
-| `--surface-muted`    | `#eef3f8`                 | `#1a2633`                 | Table headers, muted blocks  |
-| `--surface-hover`    | `#e5edf5`                 | `#233141`                 | Row hover                    |
-| `--border`           | `#d6e0eb`                 | `#2b3b4d`                 | Default borders              |
-| `--border-strong`    | `#b9c7d7`                 | `#40556c`                 | Emphasized borders           |
-| `--ring`             | `#0aa373`                 | `#34d399`                 | Focus ring                   |
-| `--success`          | `#0aa373`                 | `#34d399`                 | Success                      |
-| `--warning`          | `#d99a06`                 | `#f2c14e`                 | Warning                      |
-| `--danger`           | `#d64545`                 | `#f17575`                 | Destructive                  |
-| `--info`             | `#3d87d1`                 | `#76b9f0`                 | Info                         |
+| Variable           | Light                   | Dark                 | Role                        |
+| ------------------ | ----------------------- | -------------------- | --------------------------- |
+| `--background`     | `#f7f9fb`               | `#0c141d`            | Page background             |
+| `--foreground`     | `#15202b`               | `#e8edf3`            | Body text                   |
+| `--surface`        | `#ffffff`               | `#151f29`            | Cards / panels              |
+| `--surface-raised` | `rgba(255,255,255,.92)` | `rgba(23,34,45,.94)` | Elevated surfaces           |
+| `--surface-muted`  | `#eef3f8`               | `#1a2633`            | Table headers, muted blocks |
+| `--surface-hover`  | `#e5edf5`               | `#233141`            | Row hover                   |
+| `--border`         | `#d6e0eb`               | `#2b3b4d`            | Default borders             |
+| `--border-strong`  | `#b9c7d7`               | `#40556c`            | Emphasized borders          |
+| `--ring`           | `#0aa373`               | `#34d399`            | Focus ring                  |
+| `--success`        | `#0aa373`               | `#34d399`            | Success                     |
+| `--warning`        | `#d99a06`               | `#f2c14e`            | Warning                     |
+| `--danger`         | `#d64545`               | `#f17575`            | Destructive                 |
+| `--info`           | `#3d87d1`               | `#76b9f0`            | Info                        |
 
 Admin pages use these directly, e.g. `bg-[var(--surface)]`, `border-[var(--border)]`, `hover:bg-[var(--surface-hover)]`.
 
@@ -53,16 +53,16 @@ Admin pages use these directly, e.g. `bg-[var(--surface)]`, `border-[var(--borde
 
 Tailwind 4 `@theme` maps the brand ramp. Notable values:
 
-| Token                  | Value     |
-| ---------------------- | --------- |
-| `--color-green-200`    | `#00a674` (brand green) |
-| `--color-green-600`    | `#058762` |
-| `--color-blue-200`     | `#2f81c9` |
-| `--color-red-200`      | `#dc3d3d` |
-| `--color-yellow-200`   | `#f2b80d` |
-| `--color-dark`         | `#15202b` |
-| `--color-light`        | `#f8fafc` |
-| `--color-brand-green`  | `var(--color-green-200)` |
+| Token                      | Value                    |
+| -------------------------- | ------------------------ |
+| `--color-green-200`        | `#00a674` (brand green)  |
+| `--color-green-600`        | `#058762`                |
+| `--color-blue-200`         | `#2f81c9`                |
+| `--color-red-200`          | `#dc3d3d`                |
+| `--color-yellow-200`       | `#f2b80d`                |
+| `--color-dark`             | `#15202b`                |
+| `--color-light`            | `#f8fafc`                |
+| `--color-brand-green`      | `var(--color-green-200)` |
 | `--color-brand-mute-green` | `var(--color-green-600)` |
 
 `@theme inline` adds semantic aliases: `primary`, `primary-foreground`, `muted`, `muted-foreground`, `accent`, `accent-foreground`, `destructive`, `input`.
@@ -96,16 +96,16 @@ Plus `hooks/useMobile.ts`, `types.ts` (`CountryCode`), `utils.ts` (`cn`), `asset
 
 ### Commonly used variant APIs
 
-| Component   | Variants / sizes                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------------------ |
-| `Button`    | `primary`, `success`, `destructive`, `outline`, `secondary`, `ghost`, `link`, `home`; sizes `md/sm/lg/icon`; shapes `default/circle`; `isLoading`; `icon {left,right}`; `label` |
-| `Icon`      | `type` (Material Symbol), `size` `xs/sm/base/md/lg` or number, `color` `primary/secondary` or CSS color |
-| `Switch`    | controlled via `checked` + `onChange(checked)`; supports `label`, `hint`, `error`                       |
-| `Input`     | `label` + `id` required; `icon {left,right}`, `hideLabel`, `hint`, `error`, dropdown config              |
-| `SegmentedControl` | exactly two options (`first`, `second`), `defaultValue` `"first" | "second"`                       |
-| `Popup`     | `variant` `success/error/info/warning`, optional cancel, `onConfirm`                                    |
-| `Sidebar`   | fixed 60 px collapsed / 230 px expanded; items support sections/sub-items                               |
-| `Card`      | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`         |
+| Component          | Variants / sizes                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`           | `primary`, `success`, `destructive`, `outline`, `secondary`, `ghost`, `link`, `home`; sizes `md/sm/lg/icon`; shapes `default/circle`; `isLoading`; `icon {left,right}`; `label` |
+| `Icon`             | `type` (Material Symbol), `size` `xs/sm/base/md/lg` or number, `color` `primary/secondary` or CSS color                                                                         |
+| `Switch`           | controlled via `checked` + `onChange(checked)`; supports `label`, `hint`, `error`                                                                                               |
+| `Input`            | `label` + `id` required; `icon {left,right}`, `hideLabel`, `hint`, `error`, dropdown config                                                                                     |
+| `SegmentedControl` | exactly two options (`first`, `second`), `defaultValue` `"first"                                                                                                                | "second"` |
+| `Popup`            | `variant` `success/error/info/warning`, optional cancel, `onConfirm`                                                                                                            |
+| `Sidebar`          | fixed 60 px collapsed / 230 px expanded; items support sections/sub-items                                                                                                       |
+| `Card`             | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter`                                                                                 |
 
 ### How admin uses it
 
@@ -139,22 +139,22 @@ presets: [require("nativewind/preset")],
 
 Brand tokens (mobile):
 
-| Token            | Value     | Usage                          |
-| ---------------- | --------- | ------------------------------ |
-| `brand`          | `#3182ce` | Primary blue                   |
-| `brand-soft`     | `#63b3ed` | Secondary blue                 |
-| `brand-light`    | `#ebf8ff` | Tinted background              |
-| `brand-lighter`  | `#bee3f8` | Borders/tints                  |
-| `surface`        | `#ffffff` | Card surface                   |
-| `bg`             | `#f8f7fc` | Page background                |
-| `bg-dark`        | `#0c0c12` | Dark page                      |
-| `surface-dark`   | `#161623` | Dark card                      |
-| `text-muted`     | `#656475` | Secondary text                 |
-| `text-faint`     | `#8b8a9f` | Tertiary text                  |
-| `border`         | `#f0eff6` | Default border                 |
-| `border-brand`   | `#e3e1f5` | Brand border                   |
-| `light`          | `#f9fafb` | Light text on dark             |
-| `dark`           | `#111827` | Dark text on light             |
+| Token           | Value     | Usage              |
+| --------------- | --------- | ------------------ |
+| `brand`         | `#3182ce` | Primary blue       |
+| `brand-soft`    | `#63b3ed` | Secondary blue     |
+| `brand-light`   | `#ebf8ff` | Tinted background  |
+| `brand-lighter` | `#bee3f8` | Borders/tints      |
+| `surface`       | `#ffffff` | Card surface       |
+| `bg`            | `#f8f7fc` | Page background    |
+| `bg-dark`       | `#0c0c12` | Dark page          |
+| `surface-dark`  | `#161623` | Dark card          |
+| `text-muted`    | `#656475` | Secondary text     |
+| `text-faint`    | `#8b8a9f` | Tertiary text      |
+| `border`        | `#f0eff6` | Default border     |
+| `border-brand`  | `#e3e1f5` | Brand border       |
+| `light`         | `#f9fafb` | Light text on dark |
+| `dark`          | `#111827` | Dark text on light |
 
 Also defines `borderRadius` (`2xl` 16, `3xl` 24, `4xl` 32) and a full `gray-*`, `green-*`, `blue-*` etc. scale.
 
@@ -166,14 +166,14 @@ Also defines `borderRadius` (`2xl` 16, `3xl` 24, `4xl` 32) and a full `gray-*`, 
 
 The native package mirrors the 40 components in `@wear-next/ui`, built with React Native primitives + NativeWind.
 
-| Group                 | Components                                                                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core                  | `Button`, `Icon`, `Label`, `Layout`                                                                                                                  |
+| Group                 | Components                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core                  | `Button`, `Icon`, `Label`, `Layout`                                                                                                                                           |
 | Actions & inputs      | `Switch`, `Checkbox`, `RadioGroup`, `Input`, `TextArea`, `TagInput`, `Select`, `SearchBar`, `DatePicker`, `Calendar`, `Upload`, `Dropdown`, `DropdownButton`, `DropdownMenu*` |
-| Toggles & selection   | `Toggle`, `ToggleGroup`, `SegmentedControl`, `Tabs`                                                                                                  |
-| Feedback & status     | `Alert`, `Badge`, `Spinner`, `Skeleton`, `TableSkeleton`, `ButtonSkeleton`, `AvatarSkeleton`, `KanbanCardSkeleton`, `ProfileSkeleton`, `Popup`       |
-| Overlays & navigation | `Dialog*`, `AlertDialog*`, `Popover*`, `Menubar*`, `NavigationMenu*`, `Breadcrumb*`, `Sidebar`                                                       |
-| Content & layout      | `Card*`, `Avatar*`, `Accordion*`, `Carousel*`, `Stepper*`, `Table`                                                                                   |
+| Toggles & selection   | `Toggle`, `ToggleGroup`, `SegmentedControl`, `Tabs`                                                                                                                           |
+| Feedback & status     | `Alert`, `Badge`, `Spinner`, `Skeleton`, `TableSkeleton`, `ButtonSkeleton`, `AvatarSkeleton`, `KanbanCardSkeleton`, `ProfileSkeleton`, `Popup`                                |
+| Overlays & navigation | `Dialog*`, `AlertDialog*`, `Popover*`, `Menubar*`, `NavigationMenu*`, `Breadcrumb*`, `Sidebar`                                                                                |
+| Content & layout      | `Card*`, `Avatar*`, `Accordion*`, `Carousel*`, `Stepper*`, `Table`                                                                                                            |
 
 `Button` wraps `TouchableOpacity` with variants `primary/success/destructive/outline/secondary/ghost/link`, sizes `md/sm/lg/icon`, `isLoading`, `icon`, and `label`. `Switch` is controlled with `checked` + `onChange(checked)` (or uncontrolled with `defaultChecked`), plus `label`, `hint`, `error`, and `disabled`. `Icon` is a Material icon wrapper with `IconType`, `IconColor`, and `IconSize`.
 
@@ -185,7 +185,7 @@ import { Switch } from "@wear-next/ui-native";
 <Switch
   checked={darkMode}
   onChange={(v) => onPreferenceChange("darkMode", v)}
-/>
+/>;
 ```
 
 `Switch` is controlled with `checked` + `onChange(checked)` (or uncontrolled with `defaultChecked`). It also accepts `label`, `hideLabel`, `hint`, `error`, and `disabled` — not React Native's `value`/`onValueChange`.

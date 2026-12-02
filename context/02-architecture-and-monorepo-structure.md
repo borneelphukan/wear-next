@@ -122,11 +122,11 @@ apps/admin  ──► @wear-next/ui
 apps/backend ─► @wear-next/shared  (declared, not imported)
 ```
 
-| Consumer       | Depends on (workspace)                          | Actually imports                     |
-| -------------- | ----------------------------------------------- | ------------------------------------ |
-| `mobile`       | `@wear-next/ui-native`, `@wear-next/shared`     | `ui-native` (`Button`, `Switch`, `Input`, etc.); `shared` (`loginSchema`, `registerSchema`) |
-| `@wear-next/admin` | `@wear-next/ui`, `@wear-next/shared`        | `ui` only (no `shared` import yet)   |
-| `backend`      | `@wear-next/shared`                             | none (`zod` directly, but no schemas) |
+| Consumer           | Depends on (workspace)                      | Actually imports                                                                            |
+| ------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `mobile`           | `@wear-next/ui-native`, `@wear-next/shared` | `ui-native` (`Button`, `Switch`, `Input`, etc.); `shared` (`loginSchema`, `registerSchema`) |
+| `@wear-next/admin` | `@wear-next/ui`, `@wear-next/shared`        | `ui` only (no `shared` import yet)                                                          |
+| `backend`          | `@wear-next/shared`                         | none (`zod` directly, but no schemas)                                                       |
 
 > Dependency declarations are broader than actual usage. Do not claim shared is wired into the backend/admin until an import is added.
 
@@ -135,39 +135,44 @@ apps/backend ─► @wear-next/shared  (declared, not imported)
 ```json
 {
   "tasks": {
-    "build": { "dependsOn": ["^build"], "inputs": ["$TURBO_DEFAULT$", ".env"],
-               "outputs": [".next/**", "!.next/cache/**", "dist/**"] },
-    "lint":  { "dependsOn": ["^lint"] },
-    "dev":   { "cache": false, "persistent": true }
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"]
+    },
+    "lint": { "dependsOn": ["^lint"] },
+    "check-types": { "dependsOn": ["^check-types", "^build"] },
+    "dev": { "cache": false, "persistent": true }
   }
 }
 ```
 
-- Only **build**, **lint**, and **dev** are Turbo tasks.
+- **build**, **lint**, **check-types**, and **dev** are Turbo tasks.
 - Tests are **not** wired into Turbo.
-- `check-types` is **not** a Turbo task; run it per package (`@wear-next/admin` has the script).
+- `check-types` runs per workspace and depends on dependency builds (`^build`).
+- `format:check` runs at the root only (Prettier, not Turbo).
 
 ## Backend Layer Map
 
-| Layer        | Files                                              | Responsibility                                                        |
-| ------------ | -------------------------------------------------- | --------------------------------------------------------------------- |
-| Bootstrap    | `main.ts`                                          | Create Nest app, CORS (`origin: true`, credentials), 50 MB JSON/urlencoded, listen on `0.0.0.0:PORT` |
-| Root module  | `app.module.ts`                                    | `ConfigModule.forRoot({isGlobal})`, `ThrottlerModule.forRoot([{ttl:60000,limit:10}])`, feature modules, `APP_GUARD = ThrottlerGuard` |
-| Feature      | `users`, `wardrobe`, `calendar-events`, `ai`, `admin`, `auth` | Controller + service per domain                             |
-| Data         | `prisma/`                                          | `@Global()` `PrismaService extends PrismaClient` with `pg.Pool` + `PrismaPg` adapter |
-| Guards       | `auth/auth.guard.ts`, `admin/admin.guard.ts`       | User JWT validation + admin existence/role checks                     |
-| Docs/Swagger | —                                                  | Not configured                                                        |
+| Layer        | Files                                                         | Responsibility                                                                                                                       |
+| ------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Bootstrap    | `main.ts`                                                     | Create Nest app, CORS (`origin: true`, credentials), 50 MB JSON/urlencoded, listen on `0.0.0.0:PORT`                                 |
+| Root module  | `app.module.ts`                                               | `ConfigModule.forRoot({isGlobal})`, `ThrottlerModule.forRoot([{ttl:60000,limit:10}])`, feature modules, `APP_GUARD = ThrottlerGuard` |
+| Feature      | `users`, `wardrobe`, `calendar-events`, `ai`, `admin`, `auth` | Controller + service per domain                                                                                                      |
+| Data         | `prisma/`                                                     | `@Global()` `PrismaService extends PrismaClient` with `pg.Pool` + `PrismaPg` adapter                                                 |
+| Guards       | `auth/auth.guard.ts`, `admin/admin.guard.ts`                  | User JWT validation + admin existence/role checks                                                                                    |
+| Docs/Swagger | —                                                             | Not configured                                                                                                                       |
 
 ### Module wiring
 
-| Module                | Imports                                              | Providers / controllers                                  |
-| --------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
-| `PrismaModule`        | —                                                    | `PrismaService` (global)                                 |
-| `UsersModule`         | `JwtModule.register({ global: true, expiresIn: '3650d' })` | `UsersController`, `UsersService` (exported)        |
-| `WardrobeModule`      | `PrismaModule`, `JwtModule.register({ global: true })` | `WardrobeController`, `WardrobeService`                |
-| `CalendarEventsModule`| `PrismaModule`                                       | `CalendarEventsController`, `CalendarEventsService`      |
-| `AiModule`            | `PrismaModule`, `JwtModule.register({ global: true })` | `AiController`, `AiService`                            |
-| `AdminModule`         | `PrismaModule`                                       | `AdminController`, `AdminAuthController`, `AdminService`, `AdminGuard` |
+| Module                 | Imports                                                    | Providers / controllers                                                |
+| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `PrismaModule`         | —                                                          | `PrismaService` (global)                                               |
+| `UsersModule`          | `JwtModule.register({ global: true, expiresIn: '3650d' })` | `UsersController`, `UsersService` (exported)                           |
+| `WardrobeModule`       | `PrismaModule`, `JwtModule.register({ global: true })`     | `WardrobeController`, `WardrobeService`                                |
+| `CalendarEventsModule` | `PrismaModule`                                             | `CalendarEventsController`, `CalendarEventsService`                    |
+| `AiModule`             | `PrismaModule`, `JwtModule.register({ global: true })`     | `AiController`, `AiService`                                            |
+| `AdminModule`          | `PrismaModule`                                             | `AdminController`, `AdminAuthController`, `AdminService`, `AdminGuard` |
 
 `JwtModule` is global via `UsersModule`, so other modules can inject `JwtService` without importing it (this is why `AdminAuthController` and `AuthGuard` work in `AdminModule`).
 
@@ -189,13 +194,13 @@ src/app/
     └── settings/page.tsx      appearance / role / danger zone
 ```
 
-| Concern      | Location                                                       |
-| ------------ | -------------------------------------------------------------- |
-| Session      | `src/lib/auth.tsx` — React context + `localStorage["admin_session"]` |
-| API          | `src/lib/api.ts` — typed `fetch` wrapper, `ApiError`            |
-| Domain types | `src/lib/types.ts`                                             |
-| Formatting   | `src/lib/format.ts`                                            |
-| Shell        | `src/components/app-shell.tsx` — sidebar + header + logout popup |
+| Concern      | Location                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| Session      | `src/lib/auth.tsx` — React context + `localStorage["admin_session"]`                                  |
+| API          | `src/lib/api.ts` — typed `fetch` wrapper, `ApiError`                                                  |
+| Domain types | `src/lib/types.ts`                                                                                    |
+| Formatting   | `src/lib/format.ts`                                                                                   |
+| Shell        | `src/components/app-shell.tsx` — sidebar + header + logout popup                                      |
 | Reusables    | `page-header.tsx`, `pagination.tsx` (also `EmptyState`, `TableLoader`, `ErrorNote`), `stats-card.tsx` |
 
 ## Mobile App Layers (Expo Router)
@@ -222,20 +227,20 @@ components/
 
 ## Package Entrypoints & Resolution
 
-| Package                | Entrypoint                    | Build                            | Consumed as                        |
-| ---------------------- | ----------------------------- | -------------------------------- | ---------------------------------- |
-| `@wear-next/shared`    | `src/index.ts` (main/module/types/exports) | `vite build` → `dist/` | Source directly (TS path aliases + Next `transpilePackages`) |
+| Package                | Entrypoint                                                                                                  | Build                             | Consumed as                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| `@wear-next/shared`    | `src/index.ts` (main/module/types/exports)                                                                  | `vite build` → `dist/`            | Source directly (TS path aliases + Next `transpilePackages`)             |
 | `@wear-next/ui`        | `lib/index.ts` (main/module/types); `exports.import` → `dist/ui.js`, `exports.development` → `lib/index.ts` | `vite build` (ESM) → `dist/ui.js` | Admin aliases TS to `lib/index.ts`; CSS via `@wear-next/ui/lib/main.css` |
-| `@wear-next/ui-native` | `src/index.ts`                | none (source)                    | Mobile TS path alias + Metro `watchFolders` |
+| `@wear-next/ui-native` | `src/index.ts`                                                                                              | none (source)                     | Mobile TS path alias + Metro `watchFolders`                              |
 
 ### Where aliases are declared
 
-| File                                   | Alias                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| `apps/admin/tsconfig.json`             | `@/*` → `./src/*`; `@wear-next/ui` → `../../packages/ui/lib/index.ts`; `@wear-next/shared` → `../../packages/shared/src/index.ts` |
-| `apps/mobile/tsconfig.json`            | `@/*`, `@wear-next/ui-native`, `@wear-next/shared` → package `src`    |
-| `apps/backend/tsconfig.json`           | `@/*` → `src/*`; `@wear-next/shared` → `../../packages/shared/src`    |
-| `packages/ui/tsconfig.app.json`        | `@/*` → `./lib/*` (internal, mostly relative imports used)             |
+| File                            | Alias                                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/admin/tsconfig.json`      | `@/*` → `./src/*`; `@wear-next/ui` → `../../packages/ui/lib/index.ts`; `@wear-next/shared` → `../../packages/shared/src/index.ts` |
+| `apps/mobile/tsconfig.json`     | `@/*`, `@wear-next/ui-native`, `@wear-next/shared` → package `src`                                                                |
+| `apps/backend/tsconfig.json`    | `@/*` → `src/*`; `@wear-next/shared` → `../../packages/shared/src`                                                                |
+| `packages/ui/tsconfig.app.json` | `@/*` → `./lib/*` (internal, mostly relative imports used)                                                                        |
 
 ## API Proxy & Runtime Topology
 
@@ -255,16 +260,16 @@ NestJS (:4000)  /admin/...
 
 ## State Ownership (important for changes)
 
-| State                         | Owner                                                              |
-| ----------------------------- | ------------------------------------------------------------------ |
-| Admin session + dark mode     | `apps/admin/src/lib/auth.tsx` (+ `localStorage`)                    |
-| Admin list/search/page state  | Each admin page (local `useState` + debounced search)               |
-| Mobile user session/profile   | `apps/mobile/app/dashboard.tsx` (+ `AsyncStorage["userSession"]`)   |
-| Mobile wardrobe/events cache  | `dashboard.tsx` state; Wardrobe tab re-fetches on `refreshTrigger`  |
-| AI chat history               | `apps/mobile/components/tabs/AI.tsx` + `AsyncStorage["ai_chat_history"]` |
-| Weather + AI blurb            | `dashboard.tsx` + `AsyncStorage["dashboard_data_cache"]` (hourly)   |
-| Theme (mobile)                | `darkMode` state → NativeWind `setColorScheme`; inline colors in dashboard |
-| Theme (web)                   | `.dark` class on `<html>`, toggled by auth provider                |
+| State                        | Owner                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| Admin session + dark mode    | `apps/admin/src/lib/auth.tsx` (+ `localStorage`)                           |
+| Admin list/search/page state | Each admin page (local `useState` + debounced search)                      |
+| Mobile user session/profile  | `apps/mobile/app/dashboard.tsx` (+ `AsyncStorage["userSession"]`)          |
+| Mobile wardrobe/events cache | `dashboard.tsx` state; Wardrobe tab re-fetches on `refreshTrigger`         |
+| AI chat history              | `apps/mobile/components/tabs/AI.tsx` + `AsyncStorage["ai_chat_history"]`   |
+| Weather + AI blurb           | `dashboard.tsx` + `AsyncStorage["dashboard_data_cache"]` (hourly)          |
+| Theme (mobile)               | `darkMode` state → NativeWind `setColorScheme`; inline colors in dashboard |
+| Theme (web)                  | `.dark` class on `<html>`, toggled by auth provider                        |
 
 ## Build/Test Boundaries
 

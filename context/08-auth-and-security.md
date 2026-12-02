@@ -2,10 +2,10 @@
 
 WearNext has **two completely separate auth systems**:
 
-| System       | Table            | Used by        | Token storage                  | Guard                     |
-| ------------ | ---------------- | -------------- | ------------------------------ | ------------------------- |
-| Consumer     | `User`           | mobile app     | `AsyncStorage["userSession"]`  | `src/auth/auth.guard.ts`  |
-| Admin        | `Admin`          | admin panel    | `localStorage["admin_session"]`| `AuthGuard` + `AdminGuard`|
+| System   | Table   | Used by     | Token storage                   | Guard                      |
+| -------- | ------- | ----------- | ------------------------------- | -------------------------- |
+| Consumer | `User`  | mobile app  | `AsyncStorage["userSession"]`   | `src/auth/auth.guard.ts`   |
+| Admin    | `Admin` | admin panel | `localStorage["admin_session"]` | `AuthGuard` + `AdminGuard` |
 
 They share the same global `JwtService` (registered in `UsersModule` with `global: true`) and the same `JWT_SECRET`, but tokens target different tables. A consumer token will not satisfy `AdminGuard` (the `sub` won't exist in `admins`).
 
@@ -32,14 +32,14 @@ body: { email, password, firstName?, lastName?, phone? }
 
 ### Token
 
-| Property   | Value                                                        |
-| ---------- | ------------------------------------------------------------ |
-| Payload    | `{ sub: <userId>, email }`                                   |
-| Secret     | `process.env.JWT_SECRET` or `"wearnextsupersecretjwtkey"`     |
+| Property   | Value                                                           |
+| ---------- | --------------------------------------------------------------- |
+| Payload    | `{ sub: <userId>, email }`                                      |
+| Secret     | `process.env.JWT_SECRET` or `"wearnextsupersecretjwtkey"`       |
 | Expiry     | `3650d` (~10 years) — set in `UsersModule` `JwtModule.register` |
-| Transport  | `Authorization: Bearer <token>`                              |
-| Refresh    | None                                                          |
-| Revocation | None (stateless JWT; `POST /users/logout` is a no-op)         |
+| Transport  | `Authorization: Bearer <token>`                                 |
+| Refresh    | None                                                            |
+| Revocation | None (stateless JWT; `POST /users/logout` is a no-op)           |
 
 ### `AuthGuard` behavior (`src/auth/auth.guard.ts`)
 
@@ -57,11 +57,11 @@ The mobile axios interceptor sends both `Authorization` **and** `x-user-email` o
 
 ### Consumer endpoints that mutate
 
-| Action                | Extra proof required              |
-| --------------------- | --------------------------------- |
-| `DELETE /users/:id`   | Correct account password in body  |
-| `POST /users/:id/profile` | None beyond auth              |
-| `POST /users/:id/preferences` | None beyond auth          |
+| Action                        | Extra proof required             |
+| ----------------------------- | -------------------------------- |
+| `DELETE /users/:id`           | Correct account password in body |
+| `POST /users/:id/profile`     | None beyond auth                 |
+| `POST /users/:id/preferences` | None beyond auth                 |
 
 ## Admin Auth
 
@@ -81,12 +81,12 @@ bcrypt compare; failure → `401`; success → `{ user (no password), accessToke
 
 ### Token
 
-| Property | Value                                                    |
-| -------- | -------------------------------------------------------- |
-| Payload  | `{ sub: <adminId>, email, role }`                        |
-| Expiry   | `3650d` (same global `JwtModule` defaults)               |
-| Refresh  | None                                                      |
-| Logout   | Client removes localStorage; no server revocation         |
+| Property | Value                                             |
+| -------- | ------------------------------------------------- |
+| Payload  | `{ sub: <adminId>, email, role }`                 |
+| Expiry   | `3650d` (same global `JwtModule` defaults)        |
+| Refresh  | None                                              |
+| Logout   | Client removes localStorage; no server revocation |
 
 ### Guards on `/admin/*`
 
@@ -95,12 +95,12 @@ bcrypt compare; failure → `401`; success → `{ user (no password), accessToke
 
 Admin role rules enforced in `AdminService`:
 
-| Rule                                   | Where                                   | On violation |
-| -------------------------------------- | --------------------------------------- | ------------ |
-| Only `CEO` may delete user/item/event   | `assertCanDelete`                       | `403 "Only CEO can delete resources"` |
-| Only one `CEO` at a time               | `updateSettings` checks for another CEO | `403` |
-| Cannot delete the last `CEO` account   | `deleteAdminAccount` counts CEOs        | `403` |
-| Admin cannot delete another admin      | No such route exists                    | — |
+| Rule                                  | Where                                   | On violation                          |
+| ------------------------------------- | --------------------------------------- | ------------------------------------- |
+| Only `CEO` may delete user/item/event | `assertCanDelete`                       | `403 "Only CEO can delete resources"` |
+| Only one `CEO` at a time              | `updateSettings` checks for another CEO | `403`                                 |
+| Cannot delete the last `CEO` account  | `deleteAdminAccount` counts CEOs        | `403`                                 |
+| Admin cannot delete another admin     | No such route exists                    | —                                     |
 
 The dashboard UI hides delete buttons when `isCEO` is false, but the backend enforces it too.
 
@@ -113,11 +113,11 @@ The dashboard UI hides delete buttons when `isCEO` is false, but the backend enf
 
 ## Rate Limiting
 
-| Scope                    | Limit          |
-| ------------------------ | -------------- |
-| Global (all routes)      | 10 / 60 s / IP |
-| `/admin/*` resources     | 30 / 60 s      |
-| `/admin/auth/*`          | 5 / 60 s       |
+| Scope                | Limit          |
+| -------------------- | -------------- |
+| Global (all routes)  | 10 / 60 s / IP |
+| `/admin/*` resources | 30 / 60 s      |
+| `/admin/auth/*`      | 5 / 60 s       |
 
 Throttling is the main brute-force mitigation. There is no per-account lockout, CAPTCHA, or login-attempt counter.
 
@@ -147,19 +147,19 @@ Throttling is the main brute-force mitigation. There is no per-account lockout, 
 
 > These are properties of the code, not recommendations. Document them honestly.
 
-| # | Caveat                                                                                                                        | Impact |
-| - | ----------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1 | `AuthGuard` accepts `x-user-email` as authentication when the token is missing/invalid.                                         | Anyone who knows a registered email can impersonate that user if they can reach the API. |
-| 2 | JWT secret falls back to the hardcoded string `wearnextsupersecretjwtkey` when `JWT_SECRET` is unset.                          | Tokens are forgeable in any deployment missing the env var. |
-| 3 | Consumer tokens live ~10 years and cannot be revoked.                                                                          | A leaked token is valid indefinitely unless the user is deleted. |
-| 4 | Admin registration is public and unapproved.                                                                                   | Anyone can create a `PROJECT_MANAGER` admin; the first caller can become CEO. |
-| 5 | No request validation. Backend accepts short/blank passwords, arbitrary strings, and malformed bodies.                         | Client-side Zod is bypassable via direct API calls. |
-| 6 | `PUT /wardrobe/:id` passes the raw body to Prisma `update`.                                                                     | A caller could set `userId` (or other writable fields) on an owned item, moving it to another account. |
-| 7 | CORS is `origin: true` with `credentials: true`.                                                                               | Any origin is allowed. |
-| 8 | Body limit is 50 MB for JSON/urlencoded.                                                                                       | Large payloads accepted (needed for base64 images). |
-| 9 | No Helmet/security headers, no CSRF tokens.                                                                                    | Bearer-in-header design avoids cookie CSRF, but there is no header hardening. |
-| 10| No rate limit on consumer login beyond the global 10/min.                                                                      | Password brute force is only slowed, not locked. |
-| 11| Admin/consumer logout does not invalidate tokens server-side.                                                                  | Clients can discard tokens, but stolen tokens remain valid. |
+| #   | Caveat                                                                                                 | Impact                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 1   | `AuthGuard` accepts `x-user-email` as authentication when the token is missing/invalid.                | Anyone who knows a registered email can impersonate that user if they can reach the API.               |
+| 2   | JWT secret falls back to the hardcoded string `wearnextsupersecretjwtkey` when `JWT_SECRET` is unset.  | Tokens are forgeable in any deployment missing the env var.                                            |
+| 3   | Consumer tokens live ~10 years and cannot be revoked.                                                  | A leaked token is valid indefinitely unless the user is deleted.                                       |
+| 4   | Admin registration is public and unapproved.                                                           | Anyone can create a `PROJECT_MANAGER` admin; the first caller can become CEO.                          |
+| 5   | No request validation. Backend accepts short/blank passwords, arbitrary strings, and malformed bodies. | Client-side Zod is bypassable via direct API calls.                                                    |
+| 6   | `PUT /wardrobe/:id` passes the raw body to Prisma `update`.                                            | A caller could set `userId` (or other writable fields) on an owned item, moving it to another account. |
+| 7   | CORS is `origin: true` with `credentials: true`.                                                       | Any origin is allowed.                                                                                 |
+| 8   | Body limit is 50 MB for JSON/urlencoded.                                                               | Large payloads accepted (needed for base64 images).                                                    |
+| 9   | No Helmet/security headers, no CSRF tokens.                                                            | Bearer-in-header design avoids cookie CSRF, but there is no header hardening.                          |
+| 10  | No rate limit on consumer login beyond the global 10/min.                                              | Password brute force is only slowed, not locked.                                                       |
+| 11  | Admin/consumer logout does not invalidate tokens server-side.                                          | Clients can discard tokens, but stolen tokens remain valid.                                            |
 
 ## Changing Auth Safely — Checklist
 

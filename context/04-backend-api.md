@@ -6,36 +6,36 @@ Source: `apps/backend/src`. Framework: NestJS 11 + Express 5. Base URL in develo
 
 ## Bootstrap (`src/main.ts`)
 
-| Concern       | Behavior                                                                 |
-| ------------- | ------------------------------------------------------------------------ |
-| CORS          | `enableCors({ origin: true, methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS', credentials: true })` |
-| Body limits   | `express.json({ limit: '50mb' })`, `express.urlencoded({ extended: true, limit: '50mb' })` |
-| Listen        | `process.env.PORT \|\| 4000`, host `0.0.0.0`                             |
-| Env loading   | `import 'dotenv/config'` in `main.ts`; `ConfigModule.forRoot({ isGlobal: true })` |
+| Concern     | Behavior                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| CORS        | `enableCors({ origin: true, methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS', credentials: true })` |
+| Body limits | `express.json({ limit: '50mb' })`, `express.urlencoded({ extended: true, limit: '50mb' })`           |
+| Listen      | `process.env.PORT \|\| 4000`, host `0.0.0.0`                                                         |
+| Env loading | `import 'dotenv/config'` in `main.ts`; `ConfigModule.forRoot({ isGlobal: true })`                    |
 
 ## Global Guards & Throttling
 
 `app.module.ts` registers `ThrottlerGuard` as `APP_GUARD` and `ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }])`.
 
-| Scope                              | Limit                    | Source                                 |
-| ---------------------------------- | ------------------------ | -------------------------------------- |
-| All routes (default)               | 10 requests / 60 s / IP  | `APP_GUARD`                            |
-| `AdminController`                  | 30 requests / 60 s       | `@Throttle({ default: { limit: 30, ttl: 60000 } })` |
-| `AdminAuthController`              | 5 requests / 60 s        | `@Throttle({ default: { limit: 5, ttl: 60000 } })`  |
+| Scope                 | Limit                   | Source                                              |
+| --------------------- | ----------------------- | --------------------------------------------------- |
+| All routes (default)  | 10 requests / 60 s / IP | `APP_GUARD`                                         |
+| `AdminController`     | 30 requests / 60 s      | `@Throttle({ default: { limit: 30, ttl: 60000 } })` |
+| `AdminAuthController` | 5 requests / 60 s       | `@Throttle({ default: { limit: 5, ttl: 60000 } })`  |
 
 If a 429 appears during development, it is usually this throttle, not a bug.
 
 ## Module → Controller Map
 
-| Module                | Controller                  | Guard(s)                          | Base path       |
-| --------------------- | --------------------------- | --------------------------------- | --------------- |
-| `AppModule`           | `AppController`             | global throttler                  | `/`             |
-| `UsersModule`         | `UsersController`           | none (public)                     | `/users`        |
-| `WardrobeModule`      | `WardrobeController`        | `AuthGuard`                       | `/wardrobe`     |
-| `CalendarEventsModule`| `CalendarEventsController`  | `AuthGuard`                       | `/calendar-events` |
-| `AiModule`            | `AiController`              | `AuthGuard`                       | `/ai`           |
-| `AdminModule`         | `AdminAuthController`       | none + 5/min throttle             | `/admin/auth`   |
-| `AdminModule`         | `AdminController`           | `AuthGuard`, `AdminGuard` + 30/min| `/admin`        |
+| Module                 | Controller                 | Guard(s)                           | Base path          |
+| ---------------------- | -------------------------- | ---------------------------------- | ------------------ |
+| `AppModule`            | `AppController`            | global throttler                   | `/`                |
+| `UsersModule`          | `UsersController`          | none (public)                      | `/users`           |
+| `WardrobeModule`       | `WardrobeController`       | `AuthGuard`                        | `/wardrobe`        |
+| `CalendarEventsModule` | `CalendarEventsController` | `AuthGuard`                        | `/calendar-events` |
+| `AiModule`             | `AiController`             | `AuthGuard`                        | `/ai`              |
+| `AdminModule`          | `AdminAuthController`      | none + 5/min throttle              | `/admin/auth`      |
+| `AdminModule`          | `AdminController`          | `AuthGuard`, `AdminGuard` + 30/min | `/admin`           |
 
 ## Route Reference
 
@@ -47,16 +47,16 @@ If a 429 appears during development, it is usually this throttle, not a bug.
 
 ### Users — `/users` (public)
 
-| Method | Path                    | Body / Query                                         | Returns |
-| ------ | ----------------------- | ---------------------------------------------------- | ------- |
-| POST   | `/users/register`       | `{ email, password, firstName?, lastName?, phone? }` | `{ user, accessToken }` — 201 |
-| POST   | `/users/login`          | `{ email, password }`                                | `{ user, accessToken }` — 200 |
-| POST   | `/users/logout`         | —                                                    | `{ success: true, message: "Logged out successfully" }` |
-| GET    | `/users/find/by-email`  | `?email=`                                            | user (no password) |
-| GET    | `/users/:id`            | path id                                              | user (no password) |
-| DELETE | `/users/:id`            | `{ password }`                                       | `{ success: true, message: "Account deleted successfully" }` |
-| POST   | `/users/:id/preferences`| `{ useCelsius?, darkMode? }`                         | updated user (no password) |
-| POST   | `/users/:id/profile`    | `{ firstName?, lastName?, email?, phone? }`          | updated user (no password) |
+| Method | Path                     | Body / Query                                         | Returns                                                      |
+| ------ | ------------------------ | ---------------------------------------------------- | ------------------------------------------------------------ |
+| POST   | `/users/register`        | `{ email, password, firstName?, lastName?, phone? }` | `{ user, accessToken }` — 201                                |
+| POST   | `/users/login`           | `{ email, password }`                                | `{ user, accessToken }` — 200                                |
+| POST   | `/users/logout`          | —                                                    | `{ success: true, message: "Logged out successfully" }`      |
+| GET    | `/users/find/by-email`   | `?email=`                                            | user (no password)                                           |
+| GET    | `/users/:id`             | path id                                              | user (no password)                                           |
+| DELETE | `/users/:id`             | `{ password }`                                       | `{ success: true, message: "Account deleted successfully" }` |
+| POST   | `/users/:id/preferences` | `{ useCelsius?, darkMode? }`                         | updated user (no password)                                   |
+| POST   | `/users/:id/profile`     | `{ firstName?, lastName?, email?, phone? }`          | updated user (no password)                                   |
 
 Implementation notes:
 
@@ -69,13 +69,13 @@ Implementation notes:
 
 ### Wardrobe — `/wardrobe` (AuthGuard)
 
-| Method | Path            | Body / Query                                                        | Returns |
-| ------ | --------------- | ------------------------------------------------------------------- | ------- |
-| POST   | `/wardrobe`     | `{ apparel_name, photo?, type, material, color, season, event }`     | created item |
-| GET    | `/wardrobe`     | `?search=&type=&material=&color=&season=`                            | item array (newest first) |
-| GET    | `/wardrobe/:id` | path id                                                             | item or 404 |
-| PUT    | `/wardrobe/:id` | partial item fields                                                 | updated item or 404 |
-| DELETE | `/wardrobe/:id` | path id                                                             | deleted item or 404 |
+| Method | Path            | Body / Query                                                     | Returns                   |
+| ------ | --------------- | ---------------------------------------------------------------- | ------------------------- |
+| POST   | `/wardrobe`     | `{ apparel_name, photo?, type, material, color, season, event }` | created item              |
+| GET    | `/wardrobe`     | `?search=&type=&material=&color=&season=`                        | item array (newest first) |
+| GET    | `/wardrobe/:id` | path id                                                          | item or 404               |
+| PUT    | `/wardrobe/:id` | partial item fields                                              | updated item or 404       |
+| DELETE | `/wardrobe/:id` | path id                                                          | deleted item or 404       |
 
 - All queries scoped to `req.user.sub` (`userId`), so a user can never read another user's wardrobe.
 - `search` maps to `apparel_name contains, mode: insensitive`.
@@ -84,31 +84,31 @@ Implementation notes:
 
 ### Calendar Events — `/calendar-events` (AuthGuard)
 
-| Method | Path                  | Body / Query                                        | Returns |
-| ------ | --------------------- | --------------------------------------------------- | ------- |
-| POST   | `/calendar-events`    | `{ title, type, time?, from?, to?, dateKey }`        | created event |
-| GET    | `/calendar-events`    | `?dateKey=`                                          | event array ordered by `from asc` |
-| PUT    | `/calendar-events/:id`| same fields as create                                | updated event or 404 |
-| DELETE | `/calendar-events/:id`| path id                                              | deleted event or 404 |
+| Method | Path                   | Body / Query                                  | Returns                           |
+| ------ | ---------------------- | --------------------------------------------- | --------------------------------- |
+| POST   | `/calendar-events`     | `{ title, type, time?, from?, to?, dateKey }` | created event                     |
+| GET    | `/calendar-events`     | `?dateKey=`                                   | event array ordered by `from asc` |
+| PUT    | `/calendar-events/:id` | same fields as create                         | updated event or 404              |
+| DELETE | `/calendar-events/:id` | path id                                       | deleted event or 404              |
 
 - Scoped by `userId`; ownership checked with `findFirst({ id, userId })`.
 - No `GET /:id` single-event route.
 
 ### AI — `/ai` (AuthGuard)
 
-| Method | Path                    | Body                                                       | Returns |
-| ------ | ----------------------- | ---------------------------------------------------------- | ------- |
-| POST   | `/ai/chat`              | `{ message, conversationHistory?, weatherData? }`           | `{ reply, recommendedItems, model, usage }` |
-| POST   | `/ai/analyze-apparel`   | `{ image }` (base64, no data-URI prefix)                    | `{ apparel_name, type, material, color, season, event }` |
+| Method | Path                  | Body                                              | Returns                                                  |
+| ------ | --------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| POST   | `/ai/chat`            | `{ message, conversationHistory?, weatherData? }` | `{ reply, recommendedItems, model, usage }`              |
+| POST   | `/ai/analyze-apparel` | `{ image }` (base64, no data-URI prefix)          | `{ apparel_name, type, material, color, season, event }` |
 
 Full behavior in [09-ai-stylist.md](./09-ai-stylist.md).
 
 ### Admin Auth — `/admin/auth` (public, 5 req/min)
 
-| Method | Path                   | Body                                                | Returns |
-| ------ | ---------------------- | --------------------------------------------------- | ------- |
-| POST   | `/admin/auth/register` | `{ firstName, lastName, email, password }`          | `{ user, accessToken }` — 201 |
-| POST   | `/admin/auth/login`    | `{ email, password }`                               | `{ user, accessToken }` — 200 |
+| Method | Path                   | Body                                       | Returns                       |
+| ------ | ---------------------- | ------------------------------------------ | ----------------------------- |
+| POST   | `/admin/auth/register` | `{ firstName, lastName, email, password }` | `{ user, accessToken }` — 201 |
+| POST   | `/admin/auth/login`    | `{ email, password }`                      | `{ user, accessToken }` — 200 |
 
 - **Open registration:** anyone who can reach the API can create an admin account.
 - The first admin created (when `Admin.count() === 0`) gets `CEO`; every subsequent admin gets `PROJECT_MANAGER`.
@@ -117,20 +117,20 @@ Full behavior in [09-ai-stylist.md](./09-ai-stylist.md).
 
 ### Admin Resources — `/admin` (AuthGuard + AdminGuard, 30 req/min)
 
-| Method | Path                    | Query / Body                              | Returns |
-| ------ | ----------------------- | ----------------------------------------- | ------- |
-| GET    | `/admin/dashboard/stats`| —                                         | `{ totalUsers, totalWardrobeItems, totalEvents, recentUsers, recentItems, recentEvents }` |
-| GET    | `/admin/users`          | `?search=&page=&limit=` (defaults 1 / 20) | `{ users, total, page, limit, totalPages }` |
-| GET    | `/admin/users/:id`      | path id                                   | user detail incl. `wardrobes`, `calendarEvents`, `devices` |
-| DELETE | `/admin/users/:id`      | —                                         | `{ success: true, message: "User deleted" }` |
-| GET    | `/admin/wardrobe`       | `?search=&page=&limit=`                   | `{ items, total, page, limit, totalPages }` |
-| GET    | `/admin/wardrobe/stats` | —                                         | `{ totalItems, byType, byMaterial, byColor, bySeason }` |
-| DELETE | `/admin/wardrobe/:id`   | —                                         | `{ success: true, message: "Item deleted" }` |
-| GET    | `/admin/events`         | `?search=&page=&limit=`                   | `{ events, total, page, limit, totalPages }` |
-| GET    | `/admin/events/stats`   | —                                         | `{ totalEvents, uniqueUsers, byType }` |
-| DELETE | `/admin/events/:id`     | —                                         | `{ success: true, message: "Event deleted" }` |
-| DELETE | `/admin/account`        | —                                         | `{ success: true, message: "Admin account deleted" }` |
-| PATCH  | `/admin/settings`       | `{ darkMode?, role? }`                    | updated admin (no password) |
+| Method | Path                     | Query / Body                              | Returns                                                                                   |
+| ------ | ------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| GET    | `/admin/dashboard/stats` | —                                         | `{ totalUsers, totalWardrobeItems, totalEvents, recentUsers, recentItems, recentEvents }` |
+| GET    | `/admin/users`           | `?search=&page=&limit=` (defaults 1 / 20) | `{ users, total, page, limit, totalPages }`                                               |
+| GET    | `/admin/users/:id`       | path id                                   | user detail incl. `wardrobes`, `calendarEvents`, `devices`                                |
+| DELETE | `/admin/users/:id`       | —                                         | `{ success: true, message: "User deleted" }`                                              |
+| GET    | `/admin/wardrobe`        | `?search=&page=&limit=`                   | `{ items, total, page, limit, totalPages }`                                               |
+| GET    | `/admin/wardrobe/stats`  | —                                         | `{ totalItems, byType, byMaterial, byColor, bySeason }`                                   |
+| DELETE | `/admin/wardrobe/:id`    | —                                         | `{ success: true, message: "Item deleted" }`                                              |
+| GET    | `/admin/events`          | `?search=&page=&limit=`                   | `{ events, total, page, limit, totalPages }`                                              |
+| GET    | `/admin/events/stats`    | —                                         | `{ totalEvents, uniqueUsers, byType }`                                                    |
+| DELETE | `/admin/events/:id`      | —                                         | `{ success: true, message: "Event deleted" }`                                             |
+| DELETE | `/admin/account`         | —                                         | `{ success: true, message: "Admin account deleted" }`                                     |
+| PATCH  | `/admin/settings`        | `{ darkMode?, role? }`                    | updated admin (no password)                                                               |
 
 Behavior details:
 
@@ -158,15 +158,15 @@ See [08-auth-and-security.md](./08-auth-and-security.md) for the security implic
 
 ## Request/Response Contracts
 
-| Concern               | Reality                                                                 |
-| --------------------- | ----------------------------------------------------------------------- |
-| Response envelope     | **None.** Controllers return plain objects/arrays or Nest exceptions.    |
-| Global validation     | **None.** No `ValidationPipe`, no Zod pipe; bodies are typed inline as `any` or inline object types. |
-| Error shape           | Nest default `{ statusCode, message, error }` (message may be a string or array). |
-| Passwords             | Always stripped (`{ password: _password, ...rest }`).                    |
-| Pagination            | `page`/`limit` parsed with `Number(x) \|\| default`; `totalPages = ceil(total/limit)`. |
-| Date fields           | Prisma `DateTime` serialized to ISO strings by JSON.                    |
-| IDs                   | Numbers in JSON.                                                         |
+| Concern           | Reality                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| Response envelope | **None.** Controllers return plain objects/arrays or Nest exceptions.                                |
+| Global validation | **None.** No `ValidationPipe`, no Zod pipe; bodies are typed inline as `any` or inline object types. |
+| Error shape       | Nest default `{ statusCode, message, error }` (message may be a string or array).                    |
+| Passwords         | Always stripped (`{ password: _password, ...rest }`).                                                |
+| Pagination        | `page`/`limit` parsed with `Number(x) \|\| default`; `totalPages = ceil(total/limit)`.               |
+| Date fields       | Prisma `DateTime` serialized to ISO strings by JSON.                                                 |
+| IDs               | Numbers in JSON.                                                                                     |
 
 ## Dependencies Declared but Unused at Runtime
 
