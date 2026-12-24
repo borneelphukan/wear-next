@@ -1,0 +1,27 @@
+meta {
+  name: Update event
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/calendar-events/{{eventId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "Updated Standup",
+    "time": "09:15"
+  }
+}
+

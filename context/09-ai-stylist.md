@@ -1,15 +1,16 @@
 # 09 — AI Stylist
 
-AI lives entirely in the backend (`apps/backend/src/ai/`) and is called by the mobile app. The admin never uses AI.
+AI lives entirely in the backend (`apps/backend/src/routes/ai.rs`) and is called by the mobile app. The admin never uses AI.
 
-| Item           | Value                                                      |
-| -------------- | ---------------------------------------------------------- |
-| SDK            | `openai` (Node)                                            |
-| Model          | `gpt-4o-mini` for both chat and vision                     |
-| API key        | `OPENAI_API_KEY` via `ConfigService` (`apps/backend/.env`) |
-| Auth           | Both routes are behind `AuthGuard`                         |
-| Rate limit     | Global 10 req/min (no AI-specific override)                |
-| Server history | None — the client sends `conversationHistory`              |
+| Item           | Value                                                                 |
+| -------------- | --------------------------------------------------------------------- |
+| SDK            | None — raw HTTP via `reqwest` to the OpenAI Chat Completions REST API |
+| Model          | `gpt-4o-mini` for both chat and vision                                |
+| API key        | `OPENAI_API_KEY` via `Config` (`apps/backend/.env`)                   |
+| Base URL       | `OPENAI_BASE_URL` (default `https://api.openai.com/v1`)               |
+| Auth           | Both routes require the `AuthUser` extractor                          |
+| Rate limit     | Global 10 req/min (no AI-specific override)                           |
+| Server history | None — the client sends `conversationHistory`                         |
 
 ## Routes
 
@@ -18,17 +19,16 @@ AI lives entirely in the backend (`apps/backend/src/ai/`) and is called by the m
 | POST   | `/ai/chat`            | `{ message, conversationHistory?, weatherData? }` | `{ reply, recommendedItems, model, usage }`              |
 | POST   | `/ai/analyze-apparel` | `{ image }` — raw base64 (no `data:` prefix)      | `{ apparel_name, type, material, color, season, event }` |
 
-## Chat — `AiService.chat()`
+## Chat — `chat()` in `routes/ai.rs`
 
 ### 1. Build wardrobe context
 
 Queries the authenticated user's wardrobe:
 
-```ts
-prisma.wardrobe.findMany({
-  where: { userId },
-  select: { id, apparel_name, type, material, color, season, event, photo },
-});
+```sql
+SELECT id, apparel_name, type, material, color, season, event, photo
+FROM wardrobes
+WHERE "userId" = $1
 ```
 
 Formats each item as a line:
@@ -64,25 +64,27 @@ The prompt establishes WearNext AI Stylist, tells it to be concise, reference ow
 
 ### 4. Call OpenAI
 
-```ts
-openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [
-    { role: "system", content: systemPrompt },
-    ...conversationHistory.map((m) => ({ role: m.role, content: m.content })),
-    { role: "user", content: message },
+`call_openai` POSTs a JSON body to `{OPENAI_BASE_URL}/chat/completions` with a bearer token:
+
+```json
+{
+  "model": "gpt-4o-mini",
+  "messages": [
+    { "role": "system", "content": "<systemPrompt>" },
+    "...conversationHistory",
+    { "role": "user", "content": "<message>" }
   ],
-  response_format: { type: "json_object" },
-  max_tokens: 1024,
-  temperature: 0.7,
-});
+  "response_format": { "type": "json_object" },
+  "max_tokens": 1024,
+  "temperature": 0.7
+}
 ```
 
 ### 5. Parse and map recommendations
 
-- `JSON.parse` the content.
+- `serde_json` parses the content.
 - `reply = parsed.reply` (fallback: “Sorry, I could not generate a response.”).
-- Numeric-cast `recommendedItemIds`, then filter the already-fetched wardrobe items to those IDs.
+- Read `recommendedItemIds`; each entry accepts a number or numeric string (`json_to_i64`), then filter the already-fetched wardrobe items to those IDs.
 - If parsing fails, the raw string becomes `reply` and `recommendedItems` stays `[]`.
 
 Return shape:
@@ -96,7 +98,7 @@ Return shape:
 }
 ```
 
-## Apparel Vision — `AiService.analyzeApparel()`
+## Apparel Vision — `analyze_apparel()`
 
 ### Without an API key
 
@@ -173,25 +175,25 @@ On any error, returns a neutral fallback (`Classic Tee / Tops / Cotton / White /
 
 ## Operational Notes
 
-| Concern          | Behavior                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Missing API key  | Vision falls back to a simulation; **chat does not** — the OpenAI client is constructed with `undefined` and chat will error at call time. |
-| Cost control     | No quotas/caching server-side; every chat call hits OpenAI.                                                                                |
-| Prompt injection | User message is inserted directly; there is no sanitization.                                                                               |
-| Image size       | Base64 is sent in JSON under the 50 MB body limit; mobile compresses via picker `quality: 0.8`.                                            |
-| Persistence      | No chat logs in the database.                                                                                                              |
-| Streaming        | Not used — responses are returned whole.                                                                                                   |
+| Concern          | Behavior                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Missing API key  | Vision falls back to a simulation; **chat does not** — `call_openai` returns a `500` because no key is configured. |
+| Cost control     | No quotas/caching server-side; every chat call hits OpenAI.                                                        |
+| Prompt injection | User message is inserted directly; there is no sanitization.                                                       |
+| Image size       | Base64 is sent in JSON under the 50 MB body limit; mobile compresses via picker `quality: 0.8`.                    |
+| Persistence      | No chat logs in the database.                                                                                      |
+| Streaming        | Not used — responses are returned whole.                                                                           |
 
 ## Changing AI Behavior
 
-1. Update `apps/backend/src/ai/ai.service.ts` (prompt, model, token limits).
+1. Update `apps/backend/src/routes/ai.rs` (prompt, model, token limits).
 2. Keep the JSON contract in sync with `apps/mobile/components/tabs/AI.tsx` (`reply`, `recommendedItems`) and the dashboard blurb (`reply`).
 3. If you change the wardrobe taxonomy, update the vision prompt **and** the mobile dropdown lists in `dashboard.tsx`, plus [03](./03-database-schema.md).
 4. Update this file.
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `apps/backend/src/ai/{ai.controller.ts,ai.service.ts,ai.module.ts}`, `apps/mobile/components/tabs/AI.tsx`, `apps/mobile/app/dashboard.tsx`, `apps/backend/.env` key presence).
+Last verified against: 2026-12-13 (working tree on `main`; `apps/backend/src/routes/ai.rs`, `apps/backend/src/config.rs`, `apps/backend/src/state.rs`, `apps/mobile/components/tabs/AI.tsx`, `apps/mobile/app/dashboard.tsx`, `apps/backend/.env` key presence).
 
 Update trigger:
 

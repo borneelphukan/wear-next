@@ -1,0 +1,39 @@
+meta {
+  name: Create item
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/wardrobe
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "apparel_name": "Blue Denim Jacket",
+    "photo": null,
+    "type": "Outerwear",
+    "material": "Denim",
+    "color": "Blue",
+    "season": "Winter",
+    "event": "Casual"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setVar("wardrobeId", res.body.id);
+    try { bru.setEnvVar("wardrobeId", res.body.id); } catch (e) {}
+  }
+}
+

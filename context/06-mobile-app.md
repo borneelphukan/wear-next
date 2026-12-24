@@ -256,7 +256,7 @@ There is no global state library (no Redux/Zustand/React Query). All shared mobi
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `apps/mobile/{package.json,app.json,metro.config.js,babel.config.js,tailwind.config.js,global.css}`, `app/{_layout,index,login,dashboard}.tsx`, `api/axiosInstance.ts`, `components/**`, `packages/ui-native/src/**`).
+Last verified against: 2026-12-13 (working tree on `main`; `apps/mobile/{package.json,app.json,metro.config.js,babel.config.js,tailwind.config.js,global.css}`, `app/{_layout,index,login,dashboard}.tsx`, `api/axiosInstance.ts`, `components/**`, `packages/ui-native/src/**`). This file has no backend implementation detail; only the verification date was refreshed during the Rust backend migration.
 
 Update trigger:
 

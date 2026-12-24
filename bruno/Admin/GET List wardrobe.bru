@@ -1,0 +1,16 @@
+meta {
+  name: List wardrobe
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/wardrobe?search=&page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+

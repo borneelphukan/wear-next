@@ -27,9 +27,9 @@ corepack pnpm --filter @wear-next/admin dev
 
 The app runs on <http://localhost:3000>.
 
-The NestJS backend is expected on <http://localhost:4000>. Requests to
-`/admin/*` are proxied to it by `next.config.ts`, so the browser stays
-same-origin (no CORS). Override the backend with:
+The WearNext API (`apps/backend`) is expected on <http://localhost:4000>.
+Requests to `/admin/*` are proxied to it by `next.config.ts`, so the browser
+stays same-origin (no CORS). Override the backend with:
 
 ```bash
 BACKEND_URL=http://localhost:4000 corepack pnpm --filter @wear-next/admin dev

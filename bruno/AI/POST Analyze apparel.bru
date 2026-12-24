@@ -1,0 +1,26 @@
+meta {
+  name: Analyze apparel
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ai/analyze-apparel
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "image": "<paste-base64-encoded-image-here>"
+  }
+}
+

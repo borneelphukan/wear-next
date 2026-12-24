@@ -1,0 +1,16 @@
+meta {
+  name: Delete account
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/admin/account
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+

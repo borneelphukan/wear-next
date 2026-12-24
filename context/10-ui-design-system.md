@@ -215,7 +215,7 @@ import { Switch } from "@wear-next/ui-native";
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `packages/ui/lib/main.css`, `packages/ui/lib/components/*`, `packages/ui/lib/utils.ts`, `packages/ui/README.md`, `packages/ui-native/src/**`, `apps/mobile/tailwind.config.js`, `apps/mobile/babel.config.js`, `apps/mobile/metro.config.js`, `apps/admin/src/app/globals.css`).
+Last verified against: 2026-12-13 (working tree on `main`; `packages/ui/lib/main.css`, `packages/ui/lib/components/*`, `packages/ui/lib/utils.ts`, `packages/ui/README.md`, `packages/ui-native/src/**`, `apps/mobile/tailwind.config.js`, `apps/mobile/babel.config.js`, `apps/mobile/metro.config.js`, `apps/admin/src/app/globals.css`). This file has no backend implementation detail; only the verification date was refreshed during the Rust backend migration.
 
 Update trigger:
 

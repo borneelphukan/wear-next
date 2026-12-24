@@ -1,0 +1,16 @@
+meta {
+  name: Delete wardrobe item
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/admin/wardrobe/{{wardrobeId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+

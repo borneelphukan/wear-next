@@ -1,0 +1,38 @@
+meta {
+  name: Create event
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/calendar-events
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "Morning Standup",
+    "type": "Work",
+    "time": "09:00",
+    "from": "09:00",
+    "to": "09:30",
+    "dateKey": "2026-12-13"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.id) {
+    bru.setVar("eventId", res.body.id);
+    try { bru.setEnvVar("eventId", res.body.id); } catch (e) {}
+  }
+}
+

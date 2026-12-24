@@ -11,6 +11,15 @@
     "check-types": "turbo check-types",
     "format": "prettier --write \"**/*.{ts,tsx,md,js,json}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,md,js,json}\"",
+    "format:rust": "cargo fmt --manifest-path apps/backend/Cargo.toml --all",
+    "backend:dev": "cargo run --manifest-path apps/backend/Cargo.toml",
+    "backend:build": "cargo build --release --manifest-path apps/backend/Cargo.toml",
+    "backend:test": "cargo test --manifest-path apps/backend/Cargo.toml",
+    "backend:lint": "cargo fmt --manifest-path apps/backend/Cargo.toml --all -- --check && cargo clippy --manifest-path apps/backend/Cargo.toml --all-targets -- -D warnings",
+    "db:migrate": "cargo run --manifest-path apps/backend/Cargo.toml --bin migrate",
+    "db:seed": "cargo run --manifest-path apps/backend/Cargo.toml --bin seed",
+    "bruno:generate": "cargo run --manifest-path apps/backend/Cargo.toml --bin gen_bruno",
+    "bruno:check": "cargo run --manifest-path apps/backend/Cargo.toml --bin gen_bruno -- --check",
     "clean": "rm -rf node_modules"
   },
   "devDependencies": {
@@ -18,5 +27,5 @@
     "turbo": "^2.3.3",
     "typescript": "^5.3.3"
   },
-  "packageManager": "pnpm@11.13.0"
+  "packageManager": "pnpm@12.30.1"
 }

@@ -106,7 +106,7 @@ async rewrites() {
 ```
 
 - `backend = process.env.BACKEND_URL ?? "http://localhost:4000"`.
-- Browser calls `/admin/*` same-origin; Next forwards to NestJS. No CORS in dev.
+- Browser calls `/admin/*` same-origin; Next forwards to the Rust/Axum backend. No CORS needed in dev.
 - For a separately deployed API, set `NEXT_PUBLIC_API_URL` at build time and the client calls that origin directly.
 - **Build does not type-check or lint** (`eslint.ignoreDuringBuilds` + Next 15 skips types by default here). See [12](./12-testing-and-quality.md).
 
@@ -247,7 +247,7 @@ Because the aliases point at source, edits in `packages/ui/lib` are compiled dir
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `apps/admin/{package.json,next.config.ts,tsconfig.json,src/app/**,src/components/**,src/lib/**}`; `packages/ui/lib/components/{sidebar,button,input,switch,segmentedControl,popup,card,icon}.tsx`).
+Last verified against: 2026-12-13 (working tree on `main`; `apps/admin/{package.json,next.config.ts,tsconfig.json,src/app/**,src/components/**,src/lib/**}`; `packages/ui/lib/components/{sidebar,button,input,switch,segmentedControl,popup,card,icon}.tsx`; `apps/backend/src/{main.rs,routes/admin.rs,routes/admin_auth.rs}`).
 
 Update trigger:
 

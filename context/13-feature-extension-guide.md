@@ -4,19 +4,20 @@ End-to-end recipes for the changes you are most likely to make. Follow the layer
 
 ## Conventions to Copy
 
-| Concern          | Convention                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| Backend module   | `<resource>/<resource>.module.ts` + `.controller.ts` + `.service.ts`                   |
-| Ownership        | User resources scope every query with `req.user.sub`                                   |
-| Admin access     | Add handlers to `AdminController` (already `AuthGuard` + `AdminGuard` + 30/min)        |
-| Errors           | Throw Nest exceptions (`NotFoundException`, `ConflictException`, `ForbiddenException`) |
-| Passwords        | Strip via `{ password: _password, ...rest }`                                           |
-| Admin API client | Add a typed function in `apps/admin/src/lib/api.ts`                                    |
-| Admin types      | Add interfaces in `apps/admin/src/lib/types.ts`                                        |
-| Admin page       | `src/app/(dashboard)/<route>/page.tsx`, `"use client"`, use `AppShell` layout          |
-| Mobile API       | Use `api/axiosInstance` (token + email headers are automatic)                          |
-| Mobile state     | Add to `dashboard.tsx` only if shared across tabs; prefer local state                  |
-| Docs             | Update the relevant numbered file + [14](./14-updating-the-context.md)                 |
+| Concern          | Convention                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| Backend route    | `src/routes/<resource>.rs` with handler fns + a `pub fn router() -> Router<AppState>` |
+| Backend wiring   | `merge` the new router in `src/routes/mod.rs`                                         |
+| Ownership        | User resources scope every query with `AuthUser.sub` (`"userId" = $1`)                |
+| Admin access     | Add handlers to `src/routes/admin.rs` (already wrapped by `AdminContext` + 30/min)    |
+| Errors           | Return `AppError::{BadRequest,Unauthorized,Forbidden,NotFound,Conflict}`              |
+| Passwords        | Never serialize; map rows to `UserPublic` / `AdminPublic`                             |
+| Admin API client | Add a typed function in `apps/admin/src/lib/api.ts`                                   |
+| Admin types      | Add interfaces in `apps/admin/src/lib/types.ts`                                       |
+| Admin page       | `src/app/(dashboard)/<route>/page.tsx`, `"use client"`, use `AppShell` layout         |
+| Mobile API       | Use `api/axiosInstance` (token + email headers are automatic)                         |
+| Mobile state     | Add to `dashboard.tsx` only if shared across tabs; prefer local state                 |
+| Docs             | Update the relevant numbered file + [14](./14-updating-the-context.md)                |
 
 ---
 
@@ -26,90 +27,118 @@ Example: “outfits”.
 
 ### 1. Schema
 
-`apps/backend/prisma/schema.prisma`:
+Create `apps/backend/migrations/0002_outfits.sql`:
 
-```prisma
-model Outfit {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+```sql
+CREATE TABLE IF NOT EXISTS outfits (
+    id          SERIAL PRIMARY KEY,
+    "userId"    INTEGER NOT NULL,
+    name        TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT outfits_userId_fkey FOREIGN KEY ("userId")
+        REFERENCES users (id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+```
+
+Then add a row struct in `apps/backend/src/models/mod.rs`:
+
+```rust
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Outfit {
+    pub id: i32,
+    #[serde(rename = "userId")]
+    #[sqlx(rename = "userId")]
+    pub user_id: i32,
+    pub name: String,
+    #[serde(with = "datetime")]
+    #[sqlx(rename = "createdAt")]
+    pub created_at: NaiveDateTime,
+    #[serde(with = "datetime")]
+    #[sqlx(rename = "updatedAt")]
+    pub updated_at: NaiveDateTime,
 }
 ```
 
-Add `outfits Outfit[]` to `User`, then:
+Apply it:
 
 ```bash
-corepack pnpm --filter backend exec prisma db push
-corepack pnpm --filter backend exec prisma generate
+corepack pnpm db:migrate
 ```
 
-### 2. Module files
+### 2. Route module
 
-`apps/backend/src/outfits/outfits.service.ts`:
+`apps/backend/src/routes/outfits.rs`:
 
-```ts
-@Injectable()
-export class OutfitsService {
-  constructor(private prisma: PrismaService) {}
+```rust
+use axum::{extract::{Path, State}, http::StatusCode, routing::get, Json, Router};
+use crate::{auth::extractors::AuthUser, error::{AppError, AppResult}, models::Outfit, state::AppState};
 
-  findAll(userId: number) {
-    return this.prisma.outfit.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-    });
-  }
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/outfits", get(find_all).post(create))
+        .route("/outfits/{id}", axum::routing::delete(remove))
+}
 
-  create(userId: number, data: { name: string }) {
-    return this.prisma.outfit.create({ data: { ...data, userId } });
-  }
+async fn find_all(user: AuthUser, State(state): State<AppState>) -> AppResult<Json<Vec<Outfit>>> {
+    let items = sqlx::query_as(
+        r#"SELECT * FROM outfits WHERE "userId" = $1 ORDER BY "createdAt" DESC"#,
+    )
+    .bind(user.sub)
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|err| AppError::Internal(err.into()))?;
+    Ok(Json(items))
+}
 
-  async remove(userId: number, id: number) {
-    const found = await this.prisma.outfit.findFirst({ where: { id, userId } });
-    if (!found) throw new NotFoundException("Outfit not found");
-    return this.prisma.outfit.delete({ where: { id } });
-  }
+async fn create(
+    user: AuthUser,
+    State(state): State<AppState>,
+    Json(body): Json<serde_json::Value>,
+) -> AppResult<(StatusCode, Json<Outfit>)> {
+    let name = body["name"].as_str().unwrap_or_default();
+    let outfit: Outfit = sqlx::query_as(
+        r#"INSERT INTO outfits ("userId", name, "updatedAt")
+           VALUES ($1, $2, CURRENT_TIMESTAMP) RETURNING *"#,
+    )
+    .bind(user.sub)
+    .bind(name)
+    .fetch_one(&state.pool)
+    .await
+    .map_err(|err| AppError::Internal(err.into()))?;
+    Ok((StatusCode::CREATED, Json(outfit)))
+}
+
+async fn remove(
+    user: AuthUser,
+    State(state): State<AppState>,
+    Path(id): Path<i32>,
+) -> AppResult<Json<Outfit>> {
+    let deleted: Option<Outfit> = sqlx::query_as(
+        r#"DELETE FROM outfits WHERE id = $1 AND "userId" = $2 RETURNING *"#,
+    )
+    .bind(id)
+    .bind(user.sub)
+    .fetch_optional(&state.pool)
+    .await
+    .map_err(|err| AppError::Internal(err.into()))?;
+
+    deleted.map(Json).ok_or_else(|| AppError::NotFound("Outfit not found".to_string()))
 }
 ```
 
-`outfits.controller.ts`:
-
-```ts
-@Controller("outfits")
-@UseGuards(AuthGuard)
-export class OutfitsController {
-  constructor(private readonly outfits: OutfitsService) {}
-
-  @Get()
-  findAll(@Req() req: any) {
-    return this.outfits.findAll(req.user.sub);
-  }
-
-  @Post()
-  create(@Req() req: any, @Body() body: { name: string }) {
-    return this.outfits.create(req.user.sub, body);
-  }
-
-  @Delete(":id")
-  remove(@Req() req: any, @Param("id") id: string) {
-    return this.outfits.remove(req.user.sub, Number(id));
-  }
-}
-```
-
-`outfits.module.ts` imports `PrismaModule`, provides service, declares controller.
+Prefer typed `Deserialize` structs over `serde_json::Value` for request bodies (as the existing route modules do); the `Value` form above is only shorthand.
 
 ### 3. Register
 
-Add `OutfitsModule` to `app.module.ts` imports.
+In `apps/backend/src/routes/mod.rs`, add `pub mod outfits;` and `.merge(outfits::router())`.
 
 ### 4. Admin (if staff must see/delete it)
 
-- Add routes to `AdminController` (`GET /admin/outfits`, `DELETE /admin/outfits/:id`).
-- Guard deletes with `assertCanDelete(adminId)` (CEO-only).
-- Do **not** add a second controller — the existing guard/throttle already applies.
+- Add handlers to `src/routes/admin.rs` (`GET /admin/outfits`, `DELETE /admin/outfits/:id`).
+- Guard deletes with `ensure_ceo(&admin)` (CEO-only).
+- Do **not** create a second admin router — the existing `AdminContext` and throttle already apply.
 
 ### 5. Clients + docs
 
@@ -201,7 +230,7 @@ export type OutfitInput = z.infer<typeof outfitSchema>;
 import { outfitSchema } from "@wear-next/shared";
 ```
 
-4. Backend consumption requires a validation pipe — **none exists**. If you add one, register it globally (`app.useGlobalPipes`) and update [04](./04-backend-api.md) to remove the “no validation” caveat.
+4. Backend consumption requires validation in the handler or a shared extractor — **none exists** today. If you add one, update [04](./04-backend-api.md) to remove the “no schema validation” caveat.
 
 5. Add Vitest coverage in `packages/shared/tests/` (and prefer testing `src/auth/auth.ts`-style app-used schemas).
 
@@ -224,20 +253,20 @@ Do not add web components to `packages/ui-native`.
 
 ## Recipe 7 — Change the AI Stylist
 
-| Change                | Files                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| Prompt / tone / model | `apps/backend/src/ai/ai.service.ts`                                                              |
-| Chat JSON contract    | `ai.service.ts` **and** `apps/mobile/components/tabs/AI.tsx` (reads `reply`, `recommendedItems`) |
-| Weather blurb         | `ai.service.ts` **and** `apps/mobile/app/dashboard.tsx` (reads `reply`)                          |
-| Vision taxonomy       | `ai.service.ts` prompt **and** `dashboard.tsx` dropdown option lists                             |
-| New AI endpoint       | `ai.controller.ts`, `ai.module.ts`, `apps/admin/src/lib/api.ts` or mobile axios call             |
+| Change                | Files                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| Prompt / tone / model | `apps/backend/src/routes/ai.rs`                                                          |
+| Chat JSON contract    | `ai.rs` **and** `apps/mobile/components/tabs/AI.tsx` (reads `reply`, `recommendedItems`) |
+| Weather blurb         | `ai.rs` **and** `apps/mobile/app/dashboard.tsx` (reads `reply`)                          |
+| Vision taxonomy       | `ai.rs` prompt **and** `dashboard.tsx` dropdown option lists                             |
+| New AI endpoint       | `routes/ai.rs` + `routes/mod.rs`, then the admin API client or mobile axios call         |
 
 Keep the response shape stable (`{ reply, recommendedItems }`) or update every consumer in the same change. See [09](./09-ai-stylist.md).
 
 ## Recipe 8 — Change Auth / Roles
 
-1. Backend: `src/auth/auth.guard.ts` (consumer), `src/admin/admin.guard.ts` (admin), `src/admin/admin.service.ts` (role rules).
-2. Update the token payload only if you also update both guards and the client types.
+1. Backend: `src/auth/extractors.rs` (consumer/admin extraction), `src/routes/admin.rs` (role rules), `src/auth/jwt.rs` (claims).
+2. Update the token payload only if you also update the extractors and the client types.
 3. Admin UI: `isCEO` gating in `src/lib/auth.tsx` consumers.
 4. Mobile: session shape in `app/login.tsx` + `api/axiosInstance.ts`.
 5. **Do not** remove the `x-user-email` fallback without removing the mobile interceptor header simultaneously.
@@ -247,8 +276,8 @@ Keep the response shape stable (`{ reply, recommendedItems }`) or update every c
 
 Before opening a PR / declaring done:
 
-- [ ] Schema changed → `db push` + `generate` run.
-- [ ] New backend route → module registered, guard applied, ownership scoped.
+- [ ] Schema changed → add a SQLx migration + run `db:migrate`; update `src/models/mod.rs`.
+- [ ] New backend route → router merged in `routes/mod.rs`, `AuthUser`/`AdminContext` applied, ownership scoped.
 - [ ] New admin page → sidebar entry + types + API + loading/empty/error states.
 - [ ] New mobile tab → `activeTab` union + Navbar + props wired.
 - [ ] Shared package export → `index.ts` updated and consumers import the workspace name.
@@ -258,7 +287,7 @@ Before opening a PR / declaring done:
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; existing module patterns in `apps/backend/src/{wardrobe,calendar-events,admin}`, admin page patterns in `apps/admin/src/app/(dashboard)/**` + `src/lib/{api,types}.ts`, mobile patterns in `apps/mobile/{app/dashboard.tsx,components/tabs/**,components/layout/Navbar.tsx}`, package barrels).
+Last verified against: 2026-12-13 (working tree on `main`; existing route patterns in `apps/backend/src/{routes/mod.rs,routes/wardrobe.rs,routes/calendar_events.rs,routes/admin.rs,models/mod.rs,error.rs}`, admin page patterns in `apps/admin/src/app/(dashboard)/**` + `src/lib/{api,types}.ts`, mobile patterns in `apps/mobile/{app/dashboard.tsx,components/tabs/**,components/layout/Navbar.tsx}`, package barrels).
 
 Update trigger:
 

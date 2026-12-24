@@ -1,0 +1,12 @@
+meta {
+  name: Find by email
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/users/find/by-email?email={{userEmail}}
+  body: none
+  auth: none
+}
+

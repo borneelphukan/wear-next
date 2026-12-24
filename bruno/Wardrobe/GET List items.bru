@@ -1,0 +1,16 @@
+meta {
+  name: List items
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/wardrobe?search=&type=&material=&color=&season=
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+

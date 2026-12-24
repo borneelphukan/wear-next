@@ -1,212 +1,212 @@
 # 03 — Database Schema
 
-Source of truth: `apps/backend/prisma/schema.prisma`. Provider: **PostgreSQL**. Client: `prisma-client-js` with `engineType = "library"`, instantiated through the `@prisma/adapter-pg` driver adapter in `src/prisma/prisma.service.ts`.
+Source of truth: `apps/backend/migrations/0001_baseline.sql`. Provider: **PostgreSQL**. The database is accessed through **SQLx 0.9** (`PgPool`) and migrated with `sqlx::migrate!("./migrations")` (run by `src/bin/migrate.rs`).
 
-> ⚠️ There is **no `prisma/migrations/` directory and no migration scripts** in `apps/backend/package.json`. The schema is applied to a database with `prisma db push` (or by adding migrations yourself). Do not claim a migration history exists.
+> ✅ A committed SQLx migration exists: `apps/backend/migrations/0001_baseline.sql` (idempotent baseline mirrored from the retired Nest/Prisma schema). The old `schema.prisma` and `seed.ts` are archived at `apps/backend/db/legacy-prisma/` for reference only — nothing there is compiled or run.
 
 ## Enum
 
-```prisma
-enum AdminRole {
-  CEO
-  PROJECT_MANAGER
-  SALES
-  HR
-}
+```sql
+CREATE TYPE "AdminRole" AS ENUM ('CEO', 'PROJECT_MANAGER', 'SALES', 'HR');
 ```
 
-Stored as a PostgreSQL enum. Default for a new `Admin` is `CEO` at the schema level, but `AdminAuthController` sets the role explicitly (first admin = `CEO`, all later = `PROJECT_MANAGER`).
+Stored as a PostgreSQL enum. Default for a new `admins` row is `CEO` at the schema level, but `routes/admin_auth.rs` sets the role explicitly (first admin = `CEO`, all later = `PROJECT_MANAGER`). Rust mirrors it as `AdminRole` in `src/models/mod.rs` (`sqlx::Type`, `SCREAMING_SNAKE_CASE`).
 
 ## Models Overview
 
-| Prisma model    | Table (`@@map`)   | Purpose                                      | Primary key                            |
-| --------------- | ----------------- | -------------------------------------------- | -------------------------------------- |
-| `Admin`         | `admins`          | Staff accounts for the admin panel           | `id Int @id @default(autoincrement())` |
-| `User`          | `users`           | Consumer accounts                            | `id Int @id @default(autoincrement())` |
-| `ActivityLog`   | `activity_logs`   | One row per user per day (no relation wired) | `id Int @id @default(autoincrement())` |
-| `Device`        | `devices`         | Paired wearable device per user              | `id Int @id @default(autoincrement())` |
-| `Wardrobe`      | `wardrobes`       | Clothing items                               | `id Int @id @default(autoincrement())` |
-| `CalendarEvent` | `calendar_events` | Outfit/calendar events per user              | `id Int @id @default(autoincrement())` |
+| Rust struct     | Table             | Purpose                                      | Primary key             |
+| --------------- | ----------------- | -------------------------------------------- | ----------------------- |
+| `Admin`         | `admins`          | Staff accounts for the admin panel           | `id SERIAL PRIMARY KEY` |
+| `User`          | `users`           | Consumer accounts                            | `id SERIAL PRIMARY KEY` |
+| `ActivityLog`   | `activity_logs`   | One row per user per day (no relation wired) | `id SERIAL PRIMARY KEY` |
+| `Device`        | `devices`         | Paired wearable device per user              | `id SERIAL PRIMARY KEY` |
+| `Wardrobe`      | `wardrobes`       | Clothing items                               | `id SERIAL PRIMARY KEY` |
+| `CalendarEvent` | `calendar_events` | Outfit/calendar events per user              | `id SERIAL PRIMARY KEY` |
 
-All primary keys are auto-incrementing integers (not UUIDs). All models include `createdAt`/`updatedAt` except `Wardrobe` (only `date_added`) and `ActivityLog` (both `date` and `createdAt`).
+All primary keys are auto-incrementing integers (not UUIDs). All tables include `createdAt`/`updatedAt` except `wardrobes` (only `date_added`) and `activity_logs` (both `date` and `createdAt`). Row structs live in `src/models/mod.rs` and derive `sqlx::FromRow` + `serde`.
+
+`createdAt`/`updatedAt`/`date`/`date_added` are `TIMESTAMP(3)` (without time zone). `src/models/mod.rs` serializes them as ISO-8601 UTC strings with millisecond precision and a trailing `Z`, matching the previous backend's JSON output.
 
 ## `Admin` — `admins`
 
-| Field       | Type        | Attributes / default            | Notes                      |
-| ----------- | ----------- | ------------------------------- | -------------------------- |
-| `id`        | `Int`       | `@id @default(autoincrement())` | JWT `sub`                  |
-| `email`     | `String`    | `@unique`                       | Login identifier           |
-| `password`  | `String`    | —                               | bcrypt hash (cost 10)      |
-| `firstName` | `String`    | —                               | Required by schema         |
-| `lastName`  | `String`    | —                               | Required by schema         |
-| `role`      | `AdminRole` | `@default(CEO)`                 | Set explicitly on register |
-| `darkMode`  | `Boolean`   | `@default(false)`               | Persisted preference       |
-| `createdAt` | `DateTime`  | `@default(now())`               |                            |
-| `updatedAt` | `DateTime`  | `@updatedAt`                    |                            |
+| Column      | Type           | Constraints / default                | Notes                      |
+| ----------- | -------------- | ------------------------------------ | -------------------------- |
+| `id`        | `SERIAL`       | `PRIMARY KEY`                        | JWT `sub`                  |
+| `email`     | `TEXT`         | `NOT NULL`, unique index             | Login identifier           |
+| `password`  | `TEXT`         | `NOT NULL`                           | bcrypt hash (cost 10)      |
+| `firstName` | `TEXT`         | `NOT NULL`                           | Required                   |
+| `lastName`  | `TEXT`         | `NOT NULL`                           | Required                   |
+| `role`      | `"AdminRole"`  | `NOT NULL DEFAULT 'CEO'`             | Set explicitly on register |
+| `darkMode`  | `BOOLEAN`      | `NOT NULL DEFAULT false`             | Persisted preference       |
+| `createdAt` | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` |                            |
+| `updatedAt` | `TIMESTAMP(3)` | `NOT NULL`                           |                            |
 
-No relations. Managed only by `AdminAuthController` / `AdminService`.
+No relations. Managed only by `routes/admin_auth.rs` / `routes/admin.rs`.
 
 **Admin invariants enforced in code, not the DB:**
 
-- Only one `CEO` may exist when changing roles (`updateSettings`).
-- The last `CEO` cannot delete their own account (`deleteAdminAccount`).
-- Only `CEO` may delete users / wardrobe items / events (`assertCanDelete`).
+- Only one `CEO` may exist when changing roles (`update_settings`).
+- The last `CEO` cannot delete their own account (`delete_account`).
+- Only `CEO` may delete users / wardrobe items / events (`ensure_ceo`).
 
 ## `User` — `users`
 
-| Field        | Type       | Attributes / default            | Notes                           |
-| ------------ | ---------- | ------------------------------- | ------------------------------- |
-| `id`         | `Int`      | `@id @default(autoincrement())` | JWT `sub`                       |
-| `email`      | `String`   | `@unique`                       | Login identifier                |
-| `password`   | `String`   | —                               | bcrypt hash (cost 10)           |
-| `firstName`  | `String`   | —                               | Empty string allowed by service |
-| `lastName`   | `String`   | —                               | Empty string allowed by service |
-| `phone`      | `String?`  | nullable                        | Optional                        |
-| `useCelsius` | `Boolean`  | `@default(true)`                | Temperature preference          |
-| `darkMode`   | `Boolean`  | `@default(false)`               | Theme preference                |
-| `createdAt`  | `DateTime` | `@default(now())`               | Used for “joined” sorting       |
-| `updatedAt`  | `DateTime` | `@updatedAt`                    |                                 |
+| Column       | Type           | Constraints / default                | Notes                           |
+| ------------ | -------------- | ------------------------------------ | ------------------------------- |
+| `id`         | `SERIAL`       | `PRIMARY KEY`                        | JWT `sub`                       |
+| `email`      | `TEXT`         | `NOT NULL`, unique index             | Login identifier                |
+| `password`   | `TEXT`         | `NOT NULL`                           | bcrypt hash (cost 10)           |
+| `firstName`  | `TEXT`         | `NOT NULL`                           | Empty string allowed by handler |
+| `lastName`   | `TEXT`         | `NOT NULL`                           | Empty string allowed by handler |
+| `phone`      | `TEXT`         | nullable                             | Optional                        |
+| `useCelsius` | `BOOLEAN`      | `NOT NULL DEFAULT true`              | Temperature preference          |
+| `darkMode`   | `BOOLEAN`      | `NOT NULL DEFAULT false`             | Theme preference                |
+| `createdAt`  | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Used for “joined” sorting       |
+| `updatedAt`  | `TIMESTAMP(3)` | `NOT NULL`                           |                                 |
 
 Relations (all one-to-many, cascade delete):
 
-| Relation         | Child model       | FK                     |
-| ---------------- | ----------------- | ---------------------- |
-| `devices`        | `Device[]`        | `Device.userId`        |
-| `wardrobes`      | `Wardrobe[]`      | `Wardrobe.userId`      |
-| `calendarEvents` | `CalendarEvent[]` | `CalendarEvent.userId` |
+| Relation       | Child table       | FK                         |
+| -------------- | ----------------- | -------------------------- |
+| devices        | `devices`         | `devices."userId"`         |
+| wardrobes      | `wardrobes`       | `wardrobes."userId"`       |
+| calendarEvents | `calendar_events` | `calendar_events."userId"` |
 
-`password` is stripped from every service response via destructuring (`const { password: _password, ...result }`).
+`password` is omitted from client responses by mapping rows to `UserPublic` / `AdminPublic` in `src/models/mod.rs` (the `password` field never gets serialized).
 
 ## `ActivityLog` — `activity_logs`
 
-| Field       | Type       | Attributes / default            |
-| ----------- | ---------- | ------------------------------- |
-| `id`        | `Int`      | `@id @default(autoincrement())` |
-| `userId`    | `Int`      | —                               |
-| `date`      | `DateTime` | `@default(now())`               |
-| `createdAt` | `DateTime` | `@default(now())`               |
-| `updatedAt` | `DateTime` | `@updatedAt`                    |
+| Column      | Type           | Constraints / default                |
+| ----------- | -------------- | ------------------------------------ |
+| `id`        | `SERIAL`       | `PRIMARY KEY`                        |
+| `userId`    | `INTEGER`      | `NOT NULL`                           |
+| `date`      | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `createdAt` | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `updatedAt` | `TIMESTAMP(3)` | `NOT NULL`                           |
 
-Constraints: `@@unique([userId, date])`.
+Constraints: unique index `activity_logs_userId_date_key` on `("userId", date)`.
 
-> **No relation** to `User` is declared, and no backend code currently reads or writes this table. It is a dormant analytics placeholder.
+> **No relation** to `users` is declared, and no backend code currently reads or writes this table. It is a dormant analytics placeholder.
 
 ## `Device` — `devices`
 
-| Field             | Type       | Attributes / default            |
-| ----------------- | ---------- | ------------------------------- |
-| `id`              | `Int`      | `@id @default(autoincrement())` |
-| `userId`          | `Int`      | —                               |
-| `name`            | `String`   | —                               |
-| `macAddress`      | `String`   | — (not unique)                  |
-| `batteryLevel`    | `Int?`     | nullable                        |
-| `firmwareVersion` | `String`   | —                               |
-| `pairedAt`        | `DateTime` | `@default(now())`               |
-| `updatedAt`       | `DateTime` | `@updatedAt`                    |
+| Column            | Type           | Constraints / default                |
+| ----------------- | -------------- | ------------------------------------ |
+| `id`              | `SERIAL`       | `PRIMARY KEY`                        |
+| `userId`          | `INTEGER`      | `NOT NULL`                           |
+| `name`            | `TEXT`         | `NOT NULL`                           |
+| `macAddress`      | `TEXT`         | `NOT NULL` (not unique)              |
+| `batteryLevel`    | `INTEGER`      | nullable                             |
+| `firmwareVersion` | `TEXT`         | `NOT NULL`                           |
+| `pairedAt`        | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `updatedAt`       | `TIMESTAMP(3)` | `NOT NULL`                           |
 
-Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cascade)`.
+Foreign key: `devices_userId_fkey` → `users(id)` `ON DELETE CASCADE ON UPDATE CASCADE`.
 
 There is no device CRUD endpoint; admin user detail reads devices, mobile does not use them yet.
 
 ## `Wardrobe` — `wardrobes`
 
-| Field          | Type       | Attributes / default            | Allowed values (enforced only by UI/AI prompts)            |
-| -------------- | ---------- | ------------------------------- | ---------------------------------------------------------- |
-| `id`           | `Int`      | `@id @default(autoincrement())` |                                                            |
-| `userId`       | `Int`      | —                               |                                                            |
-| `apparel_name` | `String`   | —                               | free text                                                  |
-| `photo`        | `String?`  | nullable                        | local URI / URL / base64 data URI                          |
-| `type`         | `String`   | —                               | Tops, Bottoms, Outerwear, Ethnic, Footwear, Accessories    |
-| `material`     | `String`   | —                               | Cotton, Wool, Polyester, Denim, Leather, Silk, Linen       |
-| `color`        | `String`   | —                               | Black, White, Red, Blue, Green, Yellow, Gray, Brown, Beige |
-| `season`       | `String`   | —                               | Spring, Summer, Autumn, Winter                             |
-| `event`        | `String`   | —                               | Casual, Formal, Party, Ethnic, Sports                      |
-| `date_added`   | `DateTime` | `@default(now())`               | Sort key (`desc`) in queries                               |
+| Column         | Type           | Constraints / default                | Allowed values (enforced only by UI/AI prompts)            |
+| -------------- | -------------- | ------------------------------------ | ---------------------------------------------------------- |
+| `id`           | `SERIAL`       | `PRIMARY KEY`                        |                                                            |
+| `userId`       | `INTEGER`      | `NOT NULL`                           |                                                            |
+| `apparel_name` | `TEXT`         | `NOT NULL`                           | free text                                                  |
+| `photo`        | `TEXT`         | nullable                             | local URI / URL / base64 data URI                          |
+| `type`         | `TEXT`         | `NOT NULL`                           | Tops, Bottoms, Outerwear, Ethnic, Footwear, Accessories    |
+| `material`     | `TEXT`         | `NOT NULL`                           | Cotton, Wool, Polyester, Denim, Leather, Silk, Linen       |
+| `color`        | `TEXT`         | `NOT NULL`                           | Black, White, Red, Blue, Green, Yellow, Gray, Brown, Beige |
+| `season`       | `TEXT`         | `NOT NULL`                           | Spring, Summer, Autumn, Winter                             |
+| `event`        | `TEXT`         | `NOT NULL`                           | Casual, Formal, Party, Ethnic, Sports                      |
+| `date_added`   | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | Sort key (`DESC`) in queries                               |
 
-Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cascade)`.
+Foreign key: `wardrobes_userId_fkey` → `users(id)` `ON DELETE CASCADE ON UPDATE CASCADE`.
 
-> The allowed-value lists are **not** database enums or Zod-validated in the backend. They are conventions in the mobile dropdowns and the AI vision prompt. The backend accepts any string.
+> The allowed-value lists are **not** database enums or validated in the backend. They are conventions in the mobile dropdowns and the AI vision prompt. The backend accepts any string.
 
 ## `CalendarEvent` — `calendar_events`
 
-| Field       | Type       | Attributes / default            | Notes                                              |
-| ----------- | ---------- | ------------------------------- | -------------------------------------------------- |
-| `id`        | `Int`      | `@id @default(autoincrement())` |                                                    |
-| `userId`    | `Int`      | —                               |                                                    |
-| `title`     | `String`   | —                               |                                                    |
-| `type`      | `String`   | —                               | Conventionally the same event taxonomy as wardrobe |
-| `time`      | `String?`  | nullable                        | Display string, e.g. `"09:00 - 10:30"`             |
-| `from`      | `String?`  | nullable                        | Start time string                                  |
-| `to`        | `String?`  | nullable                        | End time string                                    |
-| `dateKey`   | `String`   | —                               | Date bucket, format `YYYY-M-D` (no zero padding)   |
-| `createdAt` | `DateTime` | `@default(now())`               |                                                    |
-| `updatedAt` | `DateTime` | `@updatedAt`                    |                                                    |
+| Column      | Type           | Constraints / default                | Notes                                              |
+| ----------- | -------------- | ------------------------------------ | -------------------------------------------------- |
+| `id`        | `SERIAL`       | `PRIMARY KEY`                        |                                                    |
+| `userId`    | `INTEGER`      | `NOT NULL`                           |                                                    |
+| `title`     | `TEXT`         | `NOT NULL`                           |                                                    |
+| `type`      | `TEXT`         | `NOT NULL`                           | Conventionally the same event taxonomy as wardrobe |
+| `time`      | `TEXT`         | nullable                             | Display string, e.g. `"09:00 - 10:30"`             |
+| `from`      | `TEXT`         | nullable                             | Start time string                                  |
+| `to`        | `TEXT`         | nullable                             | End time string                                    |
+| `dateKey`   | `TEXT`         | `NOT NULL`                           | Date bucket, format `YYYY-M-D` (no zero padding)   |
+| `createdAt` | `TIMESTAMP(3)` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` |                                                    |
+| `updatedAt` | `TIMESTAMP(3)` | `NOT NULL`                           |                                                    |
 
-Relation: `user User @relation(fields: [userId], references: [id], onDelete: Cascade)`.
+Foreign key: `calendar_events_userId_fkey` → `users(id)` `ON DELETE CASCADE ON UPDATE CASCADE`.
 
 `dateKey` is generated client-side by `getFormattedDateKey()` in `apps/mobile/app/dashboard.tsx` as `` `${year}-${month+1}-${day}` ``; queries match it exactly.
 
 ## Indexes, Constraints, Cascades
 
-| Table             | Unique / index          | Cascade                        |
-| ----------------- | ----------------------- | ------------------------------ |
-| `admins`          | `email` unique          | —                              |
-| `users`           | `email` unique          | —                              |
-| `activity_logs`   | `(userId, date)` unique | — (no FK)                      |
-| `devices`         | none                    | delete `User` → delete devices |
-| `wardrobes`       | none                    | delete `User` → delete items   |
-| `calendar_events` | none                    | delete `User` → delete events  |
+| Table             | Unique / index          | Cascade                      |
+| ----------------- | ----------------------- | ---------------------------- |
+| `admins`          | `email` unique          | —                            |
+| `users`           | `email` unique          | —                            |
+| `activity_logs`   | `(userId, date)` unique | — (no FK)                    |
+| `devices`         | none                    | delete user → delete devices |
+| `wardrobes`       | none                    | delete user → delete items   |
+| `calendar_events` | none                    | delete user → delete events  |
 
 Because of the cascades, deleting a user from either the mobile settings screen or the admin users page removes that user's wardrobe, events, and devices.
 
-## Prisma Client Setup
+## SQLx Pool Setup
 
-```ts
-// apps/backend/src/prisma/prisma.service.ts
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: connectionString?.includes("localhost")
-    ? false
-    : { rejectUnauthorized: false },
-});
-super({ adapter: new PrismaPg(pool) });
+```rust
+// apps/backend/src/db.rs
+let ssl_mode = if is_local(database_url) {
+    PgSslMode::Disable
+} else {
+    PgSslMode::Require
+};
+let options = PgConnectOptions::from_str(database_url)?
+    .ssl_mode(ssl_mode);
+PgPoolOptions::new()
+    .max_connections(10)
+    .connect_with(options)
+    .await
 ```
 
-- `PrismaService` connects on module init and closes both Prisma and the pool on destroy.
-- SSL is disabled for `localhost` URLs and enabled (non-verifying) otherwise.
-- `prisma.config.ts` reads `DATABASE_URL` from `dotenv/config` and points at `prisma/schema.prisma`.
+- `main.rs` calls `db::connect(&config.database_url)` at startup and stores the `PgPool` in `AppState`.
+- `db::run_migrations` applies every file in `./migrations` via `sqlx::migrate!` (used by `src/bin/migrate.rs`).
+- SSL is disabled for URLs containing `localhost` / `127.0.0.1` and required otherwise.
+- `Config::from_env` loads `DATABASE_URL`, `JWT_SECRET`, `PORT`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`; `main` calls `dotenvy::dotenv()` first.
+- Row structs in `src/models/mod.rs` map snake_case columns via `#[sqlx(rename = "...")]` and serialize camelCase via serde.
 
 ## Seed
 
-`apps/backend/prisma/seed.ts`:
+`apps/backend/src/bin/seed.rs` (port of the archived `db/legacy-prisma/seed.ts`):
 
 1. Reads `ADMIN_EMAIL` (default `admin@wearnext.com`) and `ADMIN_PASSWORD` (default `admin123456`).
 2. If an admin with that email exists, exits without changes.
 3. Otherwise bcrypt-hashes the password and creates `{ firstName: "Admin", lastName: "User", role: "CEO" }`.
 
-Run with `corepack pnpm --filter backend seed` (`ts-node prisma/seed.ts`).
+Run with `corepack pnpm db:seed` (`cargo run --manifest-path apps/backend/Cargo.toml --bin seed`).
 
 ## Applying Schema Changes
 
 ```bash
-# current reality: no migrations
-corepack pnpm --filter backend exec prisma db push
+# apply all pending SQLx migrations
+corepack pnpm db:migrate      # cargo run --manifest-path apps/backend/Cargo.toml --bin migrate
 
-# regenerate client after edits (also runs on install)
-corepack pnpm --filter backend exec prisma generate
-
-# optional: seed
-corepack pnpm --filter backend seed
+# optional: seed the default admin
+corepack pnpm db:seed         # cargo run --manifest-path apps/backend/Cargo.toml --bin seed
 ```
 
-If you introduce migrations deliberately, add `migrate` scripts and update this file plus [11](./11-development-workflows.md).
+To change the schema, add a new numbered file under `apps/backend/migrations/` (do not edit an already-applied migration) and update the matching `FromRow` struct in `src/models/mod.rs` plus any SQL in `src/routes/*.rs`.
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `apps/backend/prisma/schema.prisma`, `apps/backend/prisma/seed.ts`, `apps/backend/prisma.config.ts`, `apps/backend/src/prisma/prisma.service.ts`, `apps/backend/src/admin/admin.service.ts`, `apps/mobile/app/dashboard.tsx`).
+Last verified against: 2026-12-13 (working tree on `main`; `apps/backend/migrations/0001_baseline.sql`, `apps/backend/src/{db.rs,models/mod.rs,config.rs,bin/seed.rs,bin/migrate.rs}`, `apps/backend/src/routes/{admin_auth.rs,admin.rs}`, `apps/backend/db/legacy-prisma/{schema.prisma,seed.ts}`, `apps/mobile/app/dashboard.tsx`).
 
 Update trigger:
 
-- Any model, field, relation, enum, index, or cascade changes.
-- A migration directory or migrate script is added.
+- Any table, column, relation, enum, index, or cascade changes.
+- A new migration is added or the migration tooling changes.
 - Validation for wardrobe/event enums is introduced (then remove the “UI-only” caveats).

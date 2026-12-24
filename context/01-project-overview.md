@@ -10,11 +10,11 @@ It is a **three-app monorepo**:
 | -------------- | ------------------ | -------------------------------------------------- | -------------- | ---------------------- |
 | `apps/mobile`  | `mobile`           | Expo 54, React Native 0.81, React 19, NativeWind 4 | End users      | Expo dev server (8081) |
 | `apps/admin`   | `@wear-next/admin` | Next.js 15 App Router, React 19, Tailwind 4        | Staff / admins | 3000                   |
-| `apps/backend` | `backend`          | NestJS 11, Prisma 7, PostgreSQL, OpenAI            | Both clients   | 4000                   |
+| `apps/backend` | `backend`          | Rust, Axum 0.8, SQLx 0.9, PostgreSQL, OpenAI       | Both clients   | 4000                   |
 
 ## One-Line Summary
 
-An Expo consumer app + Next.js admin panel sharing a React UI library and Zod schemas, backed by a NestJS/Prisma/PostgreSQL API with JWT auth, wardrobe and calendar CRUD, and an OpenAI-powered styling assistant.
+An Expo consumer app + Next.js admin panel sharing a React UI library and Zod schemas, backed by a Rust/Axum/SQLx/PostgreSQL API with JWT auth, wardrobe and calendar CRUD, and an OpenAI-powered styling assistant.
 
 ## What Exists (Completed Features)
 
@@ -45,7 +45,7 @@ Do not invent or assume any of these:
 - No refresh-token rotation, OTP, email verification, or password-reset flow in this repo.
 - No payments, subscriptions, marketplace, CRM, HR, poultry/cattle/farm modules.
 - No Docker/containers; CI runs on GitHub Actions (lint, types, build, format).
-- No committed Prisma migrations; no Jest/Playwright/E2E suite.
+- SQLx migrations live in `apps/backend/migrations/`; there is no Jest/Playwright/E2E suite (the Rust crate has only unit tests).
 - No image/file storage service — wardrobe `photo` is a string (local URI or URL) stored directly in Postgres.
 
 ## Relationship to `graminate-crm`
@@ -62,17 +62,17 @@ The Angular admin that originally lived in `apps/admin` was removed after `apps/
 
 ## Tech Stack
 
-| Layer           | Technology                                                                  |
-| --------------- | --------------------------------------------------------------------------- |
-| Monorepo        | Turborepo 2, pnpm workspaces, Node `>=22.13`, `pnpm@11.13.0`                |
-| Backend         | NestJS 11, Express 5, Prisma 7 (`@prisma/adapter-pg`), bcrypt, Passport JWT |
-| Database        | PostgreSQL (local, port 5433 in the committed root `.env`)                  |
-| AI              | OpenAI SDK, model `gpt-4o-mini` (chat + vision)                             |
-| Admin frontend  | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS 4                 |
-| Mobile frontend | Expo 54, expo-router 6, React Native 0.81, NativeWind 4, React 19           |
-| Shared web UI   | Radix UI primitives, CVA, Tailwind 4, Vite library build                    |
-| Shared schemas  | Zod 3, Vitest                                                               |
-| Language        | TypeScript throughout                                                       |
+| Layer           | Technology                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| Monorepo        | Turborepo 2, pnpm workspaces, Node `>=22.13`, `pnpm@11.13.0`                                             |
+| Backend         | Rust, Axum 0.8, Tokio, SQLx 0.9 (`postgres` + `chrono` + `migrate`), bcrypt, jsonwebtoken HS256, reqwest |
+| Database        | PostgreSQL (local, port 5433 in the committed root `.env`)                                               |
+| AI              | OpenAI SDK, model `gpt-4o-mini` (chat + vision)                                                          |
+| Admin frontend  | Next.js 15 App Router, React 19, TypeScript, Tailwind CSS 4                                              |
+| Mobile frontend | Expo 54, expo-router 6, React Native 0.81, NativeWind 4, React 19                                        |
+| Shared web UI   | Radix UI primitives, CVA, Tailwind 4, Vite library build                                                 |
+| Shared schemas  | Zod 3, Vitest                                                                                            |
+| Language        | TypeScript throughout                                                                                    |
 
 ## Repository Root Files
 
@@ -96,20 +96,20 @@ The Angular admin that originally lived in `apps/admin` was removed after `apps/
 ```bash
 cd /Users/borneel/Development/wear-next
 
-corepack pnpm install                 # postinstall runs prisma generate
+corepack pnpm install                 # installs JS workspaces (Rust deps build via cargo)
 
 # Postgres must be running and DATABASE_URL must point at a real database.
-corepack pnpm --filter backend exec prisma db push   # schema has no migrations
-corepack pnpm --filter backend seed                  # optional default admin
+corepack pnpm db:migrate             # cargo run --bin migrate (SQLx migrations)
+corepack pnpm db:seed                # optional default admin
 
 corepack pnpm dev                     # turbo: backend + admin + mobile + package watchers
 # or run individually (recommended for mobile):
-corepack pnpm --filter backend dev    # http://localhost:4000
+corepack pnpm backend:dev             # http://localhost:4000
 corepack pnpm --filter @wear-next/admin dev   # http://localhost:3000
 corepack pnpm --filter mobile dev     # Expo
 ```
 
-Default seeded admin (from `apps/backend/prisma/seed.ts`): `admin@wearnext.com` / `admin123456` unless `ADMIN_EMAIL` / `ADMIN_PASSWORD` are set.
+Default seeded admin (from `apps/backend/src/bin/seed.rs`): `admin@wearnext.com` / `admin123456` unless `ADMIN_EMAIL` / `ADMIN_PASSWORD` are set.
 
 ## Environment Summary
 
@@ -118,7 +118,7 @@ Default seeded admin (from `apps/backend/prisma/seed.ts`): `admin@wearnext.com` 
 | `DATABASE_URL`                   | root `.env`, backend | PostgreSQL connection (root `.env` uses port 5433)       |
 | `JWT_SECRET`                     | root `.env`, backend | Signing secret; code falls back to a hardcoded dev value |
 | `PORT`                           | root `.env`, backend | API port, default `4000`                                 |
-| `OPENAI_API_KEY`                 | `apps/backend/.env`  | Enables real AI; absent → simulated fallback             |
+| `OPENAI_API_KEY`                 | `apps/backend/.env`  | Enables real AI; absent → simulated vision, chat errors  |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | backend seed         | Seed admin overrides                                     |
 | `BACKEND_URL`                    | admin runtime        | Next.js rewrite target, default `http://localhost:4000`  |
 | `NEXT_PUBLIC_API_URL`            | admin runtime        | If set, API calls bypass the proxy and use this origin   |
@@ -126,12 +126,12 @@ Default seeded admin (from `apps/backend/prisma/seed.ts`): `admin@wearnext.com` 
 
 ## Ports
 
-| Service         | Port | Notes                                                                |
-| --------------- | ---- | -------------------------------------------------------------------- |
-| NestJS backend  | 4000 | `app.listen(process.env.PORT                                         |     | 4000, '0.0.0.0')` |
-| Next.js admin   | 3000 | `next dev -p 3000` / `next start -p 3000`                            |
-| Expo dev server | 8081 | Default Expo/Metro port; mobile API derives host from Expo `hostUri` |
-| PostgreSQL      | 5433 | Value in committed root `.env` (local install may differ)            |
+| Service           | Port | Notes                                                                |
+| ----------------- | ---- | -------------------------------------------------------------------- |
+| Rust/Axum backend | 4000 | `PORT` env (default 4000), host `0.0.0.0`                            |
+| Next.js admin     | 3000 | `next dev -p 3000` / `next start -p 3000`                            |
+| Expo dev server   | 8081 | Default Expo/Metro port; mobile API derives host from Expo `hostUri` |
+| PostgreSQL        | 5433 | Value in committed root `.env` (local install may differ)            |
 
 ## Non-Goals / Scope Guardrails
 
@@ -143,7 +143,7 @@ Default seeded admin (from `apps/backend/prisma/seed.ts`): `admin@wearnext.com` 
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `README.md`, `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.prettierignore`, `.github/workflows/ci.yml`, `.env`, `apps/*/package.json`, `apps/backend/src/main.ts`, `apps/backend/prisma/seed.ts`, `apps/admin/package.json`, `apps/admin/next.config.ts`, `apps/mobile/package.json`, `apps/mobile/app.json`).
+Last verified against: 2026-12-13 (working tree on `main`; `README.md`, `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `.prettierignore`, `.github/workflows/ci.yml`, `.env`, `apps/*/package.json`, `apps/backend/{Cargo.toml,package.json,src/main.rs,src/bin/seed.rs}`, `apps/admin/package.json`, `apps/admin/next.config.ts`, `apps/mobile/package.json`, `apps/mobile/app.json`).
 
 Update trigger:
 

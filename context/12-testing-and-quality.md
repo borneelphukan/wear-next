@@ -1,17 +1,17 @@
 # 12 — Testing & Quality
 
-Honest inventory of what is automated in this repo. CI (`.github/workflows/ci.yml`) runs lint, type checks, build, and format checks. There is **no E2E suite and no backend/admin tests**; deeper quality is still enforced by manual smoke tests.
+Honest inventory of what is automated in this repo. CI (`.github/workflows/ci.yml`) runs lint, type checks, build, and format checks. There is **no E2E suite, no backend integration tests, and no admin tests**; the Rust crate has only a small set of unit tests. Deeper quality is still enforced by manual smoke tests.
 
 ## Automated Checks by Package
 
-| Package                | Type-check                     | Lint                                    | Build                           | Tests                     |
-| ---------------------- | ------------------------------ | --------------------------------------- | ------------------------------- | ------------------------- |
-| `backend`              | `tsc --noEmit` (`check-types`) | `eslint "{src,apps,libs,test}/**/*.ts"` | `prisma generate && nest build` | none                      |
-| `@wear-next/admin`     | `tsc --noEmit` (`check-types`) | `eslint .`                              | `next build` (skips lint/types) | none                      |
-| `mobile`               | `tsc --noEmit` (`check-types`) | `expo lint`                             | none (Metro on demand)          | none                      |
-| `@wear-next/shared`    | `tsc --noEmit` (`check-types`) | `pnpm eslint`                           | `vite build`                    | **Vitest** (`vitest run`) |
-| `@wear-next/ui`        | `tsc --noEmit` (`check-types`) | `pnpm eslint`                           | `vite build`                    | none                      |
-| `@wear-next/ui-native` | `tsc --noEmit` (`check-types`) | none                                    | none                            | none                      |
+| Package                | Type-check                     | Lint                                                      | Build                           | Tests                     |
+| ---------------------- | ------------------------------ | --------------------------------------------------------- | ------------------------------- | ------------------------- |
+| `backend`              | `cargo check` (`check-types`)  | `cargo fmt --check` + `cargo clippy -D warnings` (`lint`) | `cargo build --release`         | **`cargo test`** (unit)   |
+| `@wear-next/admin`     | `tsc --noEmit` (`check-types`) | `eslint .`                                                | `next build` (skips lint/types) | none                      |
+| `mobile`               | `tsc --noEmit` (`check-types`) | `expo lint`                                               | none (Metro on demand)          | none                      |
+| `@wear-next/shared`    | `tsc --noEmit` (`check-types`) | `pnpm eslint`                                             | `vite build`                    | **Vitest** (`vitest run`) |
+| `@wear-next/ui`        | `tsc --noEmit` (`check-types`) | `pnpm eslint`                                             | `vite build`                    | none                      |
+| `@wear-next/ui-native` | `tsc --noEmit` (`check-types`) | none                                                      | none                            | none                      |
 
 ## Verification Commands (run before declaring done)
 
@@ -26,9 +26,13 @@ corepack pnpm format:check
 
 # Shared test suite
 corepack pnpm --filter @wear-next/shared test
+
+# Rust backend checks
+corepack pnpm backend:test
+corepack pnpm backend:lint
 ```
 
-`corepack pnpm check-types` covers every workspace, including mobile, `ui`, and `ui-native`. `corepack pnpm build` builds the backend, admin, shared, and ui packages; mobile has no production build script.
+`corepack pnpm check-types` covers every workspace, including mobile, `ui`, and `ui-native`. `corepack pnpm build` builds the Rust backend, admin, shared, and ui packages; mobile has no production build script. The Rust backend is not wired into Turbo's `test` task (there is no root `test` script); run `backend:test` explicitly.
 
 ### Why admin needs an explicit type-check
 
@@ -46,9 +50,9 @@ corepack pnpm --filter @wear-next/ui-native check-types
 
 The mobile tsconfig extends Expo's base and includes the `@/*` alias plus both workspace packages.
 
-## Shared Package Tests (the only suite)
+## Test Suites
 
-`packages/shared/tests/`:
+`packages/shared/tests/` (Vitest):
 
 | File             | Covers                                                                                           |
 | ---------------- | ------------------------------------------------------------------------------------------------ |
@@ -58,14 +62,19 @@ The mobile tsconfig extends Expo's base and includes the `@/*` alias plus both w
 - Runner: **Vitest**, config `vitest.config.ts` (`environment: "node"`, `globals: true`, `include: ["tests/**/*.spec.ts"]`).
 - These tests cover the auth schemas the mobile app actually uses; they do not test app behavior.
 
+Rust backend (`apps/backend/src/**`):
+
+- `cargo test` runs unit tests, e.g. the bcrypt hash/verify round-trip in `src/auth/password.rs`.
+- `corepack pnpm backend:test` wraps `cargo test`; there is no integration/E2E harness. The `backend` package also exposes `test:db` (`RUN_DB_TESTS=1 cargo test`), but no `RUN_DB_TESTS`-gated tests exist yet.
+
 ## Lint Configuration
 
-| Package     | Config file                       | Notes                                                                 |
-| ----------- | --------------------------------- | --------------------------------------------------------------------- |
-| backend     | `apps/backend/eslint.config.js`   | `@eslint/js` + `typescript-eslint` recommended; `--fix` in the script |
-| admin       | `apps/admin/eslint.config.mjs`    | `eslint-config-next` core-web-vitals + TypeScript                     |
-| mobile      | `apps/mobile/eslint.config.js`    | `eslint-config-expo`                                                  |
-| shared / ui | `eslint.config.*` in each package | base config; `pnpm eslint`                                            |
+| Package     | Config file / tool                | Notes                                                       |
+| ----------- | --------------------------------- | ----------------------------------------------------------- |
+| backend     | `cargo fmt` + `cargo clippy`      | `lint` script runs fmt check then clippy with `-D warnings` |
+| admin       | `apps/admin/eslint.config.mjs`    | `eslint-config-next` core-web-vitals + TypeScript           |
+| mobile      | `apps/mobile/eslint.config.js`    | `eslint-config-expo`                                        |
+| shared / ui | `eslint.config.*` in each package | base config; `pnpm eslint`                                  |
 
 `turbo lint` runs every package's `lint` script (`backend`, `admin`, `mobile`, `shared`, `ui`). `ui-native` has no lint script.
 
@@ -73,7 +82,7 @@ The mobile tsconfig extends Expo's base and includes the `@/*` alias plus both w
 
 | Target  | Output                  | Gitignored |
 | ------- | ----------------------- | ---------- |
-| backend | `apps/backend/dist/`    | yes        |
+| backend | `apps/backend/target/`  | yes        |
 | admin   | `apps/admin/.next/`     | yes        |
 | shared  | `packages/shared/dist/` | yes        |
 | ui      | `packages/ui/dist/`     | yes        |
@@ -118,7 +127,7 @@ Remember the throttles: 10/min global, 5/min on `/admin/auth/*`, 30/min on `/adm
 
 ## Manual Smoke Test — Admin UI
 
-1. `corepack pnpm --filter backend dev` + `corepack pnpm --filter @wear-next/admin dev`.
+1. `corepack pnpm backend:dev` + `corepack pnpm --filter @wear-next/admin dev`.
 2. Open `http://localhost:3000` → redirected to `/login`.
 3. Sign in with the seeded admin (or register; first = CEO).
 4. Visit `/`, `/users`, `/users/<id>`, `/wardrobe`, `/events`, `/settings`.
@@ -138,29 +147,29 @@ Remember the throttles: 10/min global, 5/min on `/admin/auth/*`, 30/min on `/adm
 
 ## Known Gaps
 
-| Gap                               | Impact                                                      |
-| --------------------------------- | ----------------------------------------------------------- |
-| No backend unit/integration tests | Guards, ownership scoping, and stats rely on manual testing |
-| No admin tests                    | Auth gate, pagination, role gating unverified automatically |
-| No mobile tests                   | Dashboard state machine is untested                         |
-| No E2E/Playwright                 | No cross-app regression safety                              |
-| Admin build ignores lint/types    | `next build` alone is not a quality gate                    |
-| No database migration tests       | `db push` can silently change/destroy data                  |
+| Gap                            | Impact                                                      |
+| ------------------------------ | ----------------------------------------------------------- |
+| No backend integration tests   | Guards, ownership scoping, and stats rely on manual testing |
+| No admin tests                 | Auth gate, pagination, role gating unverified automatically |
+| No mobile tests                | Dashboard state machine is untested                         |
+| No E2E/Playwright              | No cross-app regression safety                              |
+| Admin build ignores lint/types | `next build` alone is not a quality gate                    |
+| No database migration tests    | SQLx migrations are only exercised by running `db:migrate`  |
 
 ## Adding Tests (recommended directions)
 
-| Layer   | Suggested setup                                                             |
-| ------- | --------------------------------------------------------------------------- |
-| Backend | Jest or Vitest + `@nestjs/testing`; test guards with mocked `PrismaService` |
-| Admin   | Vitest + Testing Library for `lib/format.ts` and page logic                 |
-| Mobile  | Jest + `jest-expo` + React Native Testing Library for tab components        |
-| Shared  | Extend Vitest to `src/auth/auth.ts` first (highest value, no app deps)      |
+| Layer   | Suggested setup                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------ |
+| Backend | `cargo test` with `sqlx::test` or an isolated test DB; extract common handlers into testable functions |
+| Admin   | Vitest + Testing Library for `lib/format.ts` and page logic                                            |
+| Mobile  | Jest + `jest-expo` + React Native Testing Library for tab components                                   |
+| Shared  | Extend Vitest to `src/auth/auth.ts` first (highest value, no app deps)                                 |
 
 If you add a suite, wire a root/Turbo `test` task and update [02](./02-architecture-and-monorepo-structure.md) and this file.
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; root `package.json`, `turbo.json`, `.github/workflows/ci.yml`, every workspace `package.json`, `apps/admin/next.config.ts`, `apps/backend/eslint.config.js`, `apps/mobile/eslint.config.js`, `packages/shared/{vitest.config.ts,tests/*}`; no E2E or backend/admin test dirs).
+Last verified against: 2026-12-13 (working tree on `main`; root `package.json`, `turbo.json`, `.github/workflows/ci.yml`, every workspace `package.json`, `apps/backend/{Cargo.toml,package.json,src/auth/password.rs}`, `apps/admin/next.config.ts`, `apps/mobile/eslint.config.js`, `packages/shared/{vitest.config.ts,tests/*}`; no E2E or backend/admin test dirs).
 
 Update trigger:
 

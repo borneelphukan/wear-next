@@ -124,8 +124,8 @@ export interface EventsResponse extends PaginatedResponse<CalendarEvent> {
 }
 
 /**
- * Prisma `groupBy` can surface `_count` as either a number or `{ _all }`
- * depending on how the query is written, so accept both shapes.
+ * SQL `GROUP BY ... COUNT(*)` can be represented as either a number or an
+ * `{ _all }` object by some clients, so accept both shapes.
  */
 export type Count = number | { _all: number };
 

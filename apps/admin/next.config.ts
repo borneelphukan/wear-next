@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   // Lint and type-check run as separate tasks.
   eslint: { ignoreDuringBuilds: true },
   async rewrites() {
-    // Proxy admin API calls to the NestJS backend (same-origin, no CORS in dev).
+    // Proxy admin API calls to the Rust backend (same-origin, no CORS in dev).
     return [
       {
         source: "/admin/:path*",

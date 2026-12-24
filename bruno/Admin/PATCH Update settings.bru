@@ -1,0 +1,27 @@
+meta {
+  name: Update settings
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/admin/settings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "darkMode": true,
+    "role": "PROJECT_MANAGER"
+  }
+}
+

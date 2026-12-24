@@ -1,2 +1,3 @@
-@import "../../packages/ui/lib/main.css";
-
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

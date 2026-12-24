@@ -1,0 +1,27 @@
+meta {
+  name: Update item
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/wardrobe/{{wardrobeId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "apparel_name": "Updated Denim Jacket",
+    "season": "Autumn"
+  }
+}
+

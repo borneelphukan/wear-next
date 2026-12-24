@@ -1,0 +1,40 @@
+meta {
+  name: Login
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/users/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "user@example.com",
+    "password": "secret123"
+  }
+}
+
+script:post-response {
+  const token = res.body && res.body.accessToken;
+  const user = (res.body && res.body.user) || {};
+  if (token) {
+    bru.setVar("token", token);
+    try { bru.setEnvVar("token", token); } catch (e) {}
+  }
+  if (user.id !== undefined && user.id !== null) {
+    bru.setVar("userId", user.id);
+    try { bru.setEnvVar("userId", user.id); } catch (e) {}
+  }
+  if (user.email) {
+    bru.setVar("userEmail", user.email);
+    try { bru.setEnvVar("userEmail", user.email); } catch (e) {}
+  }
+}
+

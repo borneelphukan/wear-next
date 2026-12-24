@@ -179,7 +179,7 @@ No build script and no dist — mobile imports the TS source via its tsconfig pa
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `packages/shared/{package.json,README.md,src/index.ts,src/auth/auth.ts,tests,vitest.config.ts}`, `packages/ui/{package.json,README.md,lib/index.ts,lib/main.css,lib/components/*}`, `packages/ui-native/{package.json,src/index.ts,src/components/*}`, `apps/admin/{tsconfig.json,next.config.ts,src/app/globals.css}`, `apps/mobile/{tsconfig.json,tailwind.config.js,metro.config.js}`).
+Last verified against: 2026-12-13 (working tree on `main`; `packages/shared/{package.json,README.md,src/index.ts,src/auth/auth.ts,tests,vitest.config.ts}`, `packages/ui/{package.json,README.md,lib/index.ts,lib/main.css,lib/components/*}`, `packages/ui-native/{package.json,src/index.ts,src/components/*}`, `apps/admin/{tsconfig.json,next.config.ts,src/app/globals.css}`, `apps/mobile/{tsconfig.json,tailwind.config.js,metro.config.js}`). This file has no backend implementation detail; only the verification date was refreshed during the Rust backend migration.
 
 Update trigger:
 

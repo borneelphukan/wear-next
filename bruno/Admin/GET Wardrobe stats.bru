@@ -1,0 +1,16 @@
+meta {
+  name: Wardrobe stats
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/wardrobe/stats
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+

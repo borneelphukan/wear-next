@@ -1,0 +1,32 @@
+meta {
+  name: Chat
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/ai/chat
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "message": "What should I wear today?",
+    "conversationHistory": [],
+    "weatherData": {
+      "temperature": 18,
+      "condition": "Sunny",
+      "cityName": "London"
+    }
+  }
+}
+

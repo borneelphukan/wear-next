@@ -5,5 +5,7 @@ node_modules
 dist
 build
 coverage
+apps/backend/target
+apps/mobile/expo-env.d.ts
 pnpm-lock.yaml
 *.tsbuildinfo

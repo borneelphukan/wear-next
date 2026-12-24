@@ -5,31 +5,24 @@
 ```
 wear-next/
 ├── apps/
-│   ├── backend/                      # NestJS 11 API (port 4000, no global prefix)
-│   │   ├── prisma/
-│   │   │   ├── schema.prisma         # PostgreSQL models (no migrations/ dir)
-│   │   │   └── seed.ts               # creates default CEO admin
+│   ├── backend/                 # Rust API (Axum 0.8, port 4000, no global prefix)
+│   │   ├── migrations/
+│   │   │   └── 0001_baseline.sql     # SQLx baseline schema (idempotent)
+│   │   ├── db/legacy-prisma/         # archived Nest/Prisma schema + seed (reference only)
 │   │   ├── src/
-│   │   │   ├── main.ts               # CORS, 50 MB body limit, listen :4000
-│   │   │   ├── app.module.ts         # Config, Throttler, feature modules, global guard
-│   │   │   ├── app.controller.ts     # GET /  → welcome string
-│   │   │   ├── app.service.ts
-│   │   │   ├── admin/                # admin auth + admin CRUD
-│   │   │   │   ├── admin-auth.controller.ts
-│   │   │   │   ├── admin.controller.ts
-│   │   │   │   ├── admin.guard.ts
-│   │   │   │   ├── admin.module.ts
-│   │   │   │   └── admin.service.ts
-│   │   │   ├── ai/                   # OpenAI chat + apparel vision
-│   │   │   ├── auth/auth.guard.ts    # user JWT guard
-│   │   │   ├── calendar-events/      # CRUD, guarded
-│   │   │   ├── prisma/               # @Global PrismaService + module
-│   │   │   ├── users/                # register/login/profile/preferences
-│   │   │   └── wardrobe/             # CRUD, guarded
-│   │   ├── nest-cli.json
-│   │   ├── prisma.config.ts
-│   │   ├── tsconfig.json
-│   │   └── package.json
+│   │   │   ├── main.rs               # CORS, 50 MB body limit, listen :4000
+│   │   │   ├── lib.rs                # crate module declarations
+│   │   │   ├── config.rs             # env-backed Config
+│   │   │   ├── state.rs              # AppState: Config, PgPool, reqwest client, limiter
+│   │   │   ├── db.rs                 # PgPool connect + `sqlx::migrate!`
+│   │   │   ├── error.rs              # AppError → Nest-style JSON envelope
+│   │   │   ├── models/mod.rs         # SQLx row structs + serde
+│   │   │   ├── rate_limit.rs         # per-IP/per-handler throttle middleware
+│   │   │   ├── auth/                 # jwt.rs, password.rs, extractors.rs
+│   │   │   ├── routes/               # root, users, wardrobe, calendar_events, ai, admin, admin_auth
+│   │   │   └── bin/                  # migrate.rs, seed.rs, gen_bruno.rs
+│   │   ├── Cargo.toml
+│   │   └── package.json              # workspace scripts wrapping cargo
 │   ├── admin/                        # Next.js 15 admin panel (port 3000)
 │   │   ├── src/
 │   │   │   ├── app/
@@ -119,14 +112,14 @@ apps/mobile ──► @wear-next/ui-native ──► (nativewind, expo/vector-ic
 apps/admin  ──► @wear-next/ui
       └──────► @wear-next/shared   (declared, not yet imported)
 
-apps/backend ─► @wear-next/shared  (declared, not imported)
+apps/backend ─► (no workspace package dependency)
 ```
 
 | Consumer           | Depends on (workspace)                      | Actually imports                                                                            |
 | ------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `mobile`           | `@wear-next/ui-native`, `@wear-next/shared` | `ui-native` (`Button`, `Switch`, `Input`, etc.); `shared` (`loginSchema`, `registerSchema`) |
 | `@wear-next/admin` | `@wear-next/ui`, `@wear-next/shared`        | `ui` only (no `shared` import yet)                                                          |
-| `backend`          | `@wear-next/shared`                         | none (`zod` directly, but no schemas)                                                       |
+| `backend`          | none                                        | none (Rust crate; no TS workspace imports)                                                  |
 
 > Dependency declarations are broader than actual usage. Do not claim shared is wired into the backend/admin until an import is added.
 
@@ -154,27 +147,30 @@ apps/backend ─► @wear-next/shared  (declared, not imported)
 
 ## Backend Layer Map
 
-| Layer        | Files                                                         | Responsibility                                                                                                                       |
-| ------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Bootstrap    | `main.ts`                                                     | Create Nest app, CORS (`origin: true`, credentials), 50 MB JSON/urlencoded, listen on `0.0.0.0:PORT`                                 |
-| Root module  | `app.module.ts`                                               | `ConfigModule.forRoot({isGlobal})`, `ThrottlerModule.forRoot([{ttl:60000,limit:10}])`, feature modules, `APP_GUARD = ThrottlerGuard` |
-| Feature      | `users`, `wardrobe`, `calendar-events`, `ai`, `admin`, `auth` | Controller + service per domain                                                                                                      |
-| Data         | `prisma/`                                                     | `@Global()` `PrismaService extends PrismaClient` with `pg.Pool` + `PrismaPg` adapter                                                 |
-| Guards       | `auth/auth.guard.ts`, `admin/admin.guard.ts`                  | User JWT validation + admin existence/role checks                                                                                    |
-| Docs/Swagger | —                                                             | Not configured                                                                                                                       |
+| Layer        | Files                                                            | Responsibility                                                                                 |
+| ------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Bootstrap    | `main.rs`                                                        | Build Axum app, CORS (mirror origin + credentials), 50 MB body limit, listen on `0.0.0.0:PORT` |
+| Router       | `routes/mod.rs`                                                  | Merge route groups, attach fallback and `rate_limit::throttle` middleware, install `AppState`  |
+| State        | `state.rs`                                                       | `AppState { Arc<Config>, PgPool, reqwest::Client, Arc<RateLimiter> }`                          |
+| Feature      | `routes/{users,wardrobe,calendar_events,ai,admin,admin_auth}.rs` | Axum handlers with inline SQLx queries per domain                                              |
+| Data         | `db.rs`, `models/mod.rs`, `migrations/`                          | `PgPool` connect, SQLx `FromRow` structs, SQL migration files                                  |
+| Auth         | `auth/{jwt,password,extractors}.rs`                              | HS256 JWT sign/verify, bcrypt, `AuthUser`/`AdminContext` extractors                            |
+| Errors       | `error.rs`                                                       | `AppError` → `{ statusCode, message, error? }` JSON                                            |
+| Docs/Swagger | `bruno.rs`, `bin/gen_bruno.rs`                                   | Bruno API collection generation (`bruno:generate` / `bruno:check`) — no Swagger UI             |
 
-### Module wiring
+### Route group wiring
 
-| Module                 | Imports                                                    | Providers / controllers                                                |
-| ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `PrismaModule`         | —                                                          | `PrismaService` (global)                                               |
-| `UsersModule`          | `JwtModule.register({ global: true, expiresIn: '3650d' })` | `UsersController`, `UsersService` (exported)                           |
-| `WardrobeModule`       | `PrismaModule`, `JwtModule.register({ global: true })`     | `WardrobeController`, `WardrobeService`                                |
-| `CalendarEventsModule` | `PrismaModule`                                             | `CalendarEventsController`, `CalendarEventsService`                    |
-| `AiModule`             | `PrismaModule`, `JwtModule.register({ global: true })`     | `AiController`, `AiService`                                            |
-| `AdminModule`          | `PrismaModule`                                             | `AdminController`, `AdminAuthController`, `AdminService`, `AdminGuard` |
+| Group      | Source                      | Routes                             |
+| ---------- | --------------------------- | ---------------------------------- |
+| Root       | `routes/root.rs`            | `GET /`                            |
+| Users      | `routes/users.rs`           | `/users/...` (public)              |
+| Wardrobe   | `routes/wardrobe.rs`        | `/wardrobe...` (`AuthUser`)        |
+| Calendar   | `routes/calendar_events.rs` | `/calendar-events...` (`AuthUser`) |
+| AI         | `routes/ai.rs`              | `/ai/...` (`AuthUser`)             |
+| Admin auth | `routes/admin_auth.rs`      | `/admin/auth/...` (public)         |
+| Admin      | `routes/admin.rs`           | `/admin/...` (`AdminContext`)      |
 
-`JwtModule` is global via `UsersModule`, so other modules can inject `JwtService` without importing it (this is why `AdminAuthController` and `AuthGuard` work in `AdminModule`).
+`routes/mod.rs` merges every `Router`, adds a JSON 404 fallback, and applies the throttling middleware. Authentication is provided by extractors implementing `FromRequestParts<AppState>` (`AuthUser`, `AdminContext`).
 
 ## Admin App Layers (Next.js App Router)
 
@@ -239,7 +235,6 @@ components/
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/admin/tsconfig.json`      | `@/*` → `./src/*`; `@wear-next/ui` → `../../packages/ui/lib/index.ts`; `@wear-next/shared` → `../../packages/shared/src/index.ts` |
 | `apps/mobile/tsconfig.json`     | `@/*`, `@wear-next/ui-native`, `@wear-next/shared` → package `src`                                                                |
-| `apps/backend/tsconfig.json`    | `@/*` → `src/*`; `@wear-next/shared` → `../../packages/shared/src`                                                                |
 | `packages/ui/tsconfig.app.json` | `@/*` → `./lib/*` (internal, mostly relative imports used)                                                                        |
 
 ## API Proxy & Runtime Topology
@@ -251,7 +246,7 @@ Browser (admin :3000)
 Next.js rewrite (/admin/:path*)
    │  BACKEND_URL ?? http://localhost:4000
    ▼
-NestJS (:4000)  /admin/...
+Axum backend (:4000)  /admin/...
 ```
 
 - If `NEXT_PUBLIC_API_URL` is set, `api.ts` prefixes every request with it and the browser calls that origin **directly** (no rewrite).
@@ -273,14 +268,15 @@ NestJS (:4000)  /admin/...
 
 ## Build/Test Boundaries
 
-- Backend compiles with `nest build` (CommonJS, `dist/`).
+- Backend compiles with `cargo build` (`corepack pnpm backend:build` → `apps/backend/target/`).
 - Admin uses `next build`; it **ignores ESLint and type errors during build** (`next.config.ts`), so run `check-types`/`lint` explicitly.
 - UI/shared build with Vite; their `dist/` output is gitignored.
 - Mobile has no build script — Expo/Metro compiles on demand.
+- Rust tests run with `corepack pnpm backend:test` (`cargo test`).
 
 ---
 
-Last verified against: 2026-12-02 (working tree on `main`; `pnpm-workspace.yaml`, `turbo.json`, `apps/backend/{nest-cli.json,tsconfig.json,src/**}`, `apps/admin/{next.config.ts,tsconfig.json,src/**}`, `apps/mobile/{app.json,metro.config.js,tsconfig.json,tailwind.config.js,src tree}`, `packages/*/package.json` and package entrypoints).
+Last verified against: 2026-12-13 (working tree on `main`; `pnpm-workspace.yaml`, `turbo.json`, `apps/backend/{Cargo.toml,src/**,migrations/0001_baseline.sql}`, `apps/admin/{next.config.ts,tsconfig.json,src/**}`, `apps/mobile/{app.json,metro.config.js,tsconfig.json,tailwind.config.js,src tree}`, `packages/*/package.json` and package entrypoints).
 
 Update trigger:
 
